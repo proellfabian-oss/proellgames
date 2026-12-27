@@ -1,4 +1,5 @@
 import type { GameBoardProps } from '@spiele/game-sdk';
+import { t } from '@spiele/game-sdk/i18n';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import './board.css';
 import { canPlay, type Card, type Color, COLORS, type LastEvent, type Move, type Value, type View } from './logic.ts';
@@ -7,14 +8,14 @@ const colorNames: Record<Color, string> = { orange: 'Orange', blau: 'Blau', grue
 const valueNames: Partial<Record<Value, string>> = {
   aussetzen: 'Aussetzen', richtung: 'Richtungswechsel', plus2: 'plus 2', farbwahl: 'Farbwahl', plus4: 'plus 4',
 };
-const cardName = (c: Card) => `${c.color ? `${colorNames[c.color]} ` : ''}${valueNames[c.value] ?? c.value}`;
+const cardName = (c: Card) => `${c.color ? `${t(colorNames[c.color])} ` : ''}${t(valueNames[c.value] ?? c.value)}`;
 
 export default function Board({ view, players, you, result, sendMove, playSound }: GameBoardProps<View, Move>) {
   const [wild, setWild] = useState<number | null>(null);
   const [announce, setAnnounce] = useState(false);
   const current = view.order[view.turn];
   const myTurn = !result && current === you;
-  const name = (id: string | undefined) => (id === you ? 'Du' : (players.find((p) => p.id === id)?.name ?? 'Jemand'));
+  const name = (id: string | undefined) => (id === you ? t('Du') : (players.find((p) => p.id === id)?.name ?? t('Jemand')));
   const hand = view.hand ?? [];
   const playable = (c: Card) => myTurn && (view.drawn === null || view.drawn === c.id) && canPlay(c, view.top, view.color);
 
@@ -42,14 +43,14 @@ export default function Board({ view, players, you, result, sendMove, playSound 
   return (
     <div className="lk">
       <div>
-        <ul className="lk-players" aria-label={`Reihenfolge, Spielrichtung ${view.direction === 1 ? 'vorwärts' : 'rückwärts'}`}>
+        <ul className="lk-players" aria-label={t(view.direction === 1 ? 'Reihenfolge, Spielrichtung vorwärts' : 'Reihenfolge, Spielrichtung rückwärts')}>
           {view.order.map((id) => {
             const active = !result && id === current;
             const count = view.counts[id]!;
             return (
               <li key={id} aria-current={active || undefined} className={`flex max-w-40 items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 ${active ? 'border-accent bg-surface' : 'border-line text-muted'}`}>
                 <span className="truncate font-semibold">{name(id)}</span>
-                <span className={`font-display font-bold ${count === 1 ? 'text-danger' : ''}`} aria-label={`${count} ${count === 1 ? 'Karte' : 'Karten'}`}>{count}</span>
+                <span className={`font-display font-bold ${count === 1 ? 'text-danger' : ''}`} aria-label={t(count === 1 ? '{n} Karte' : '{n} Karten', { n: count })}>{count}</span>
               </li>
             );
           })}
@@ -59,15 +60,15 @@ export default function Board({ view, players, you, result, sendMove, playSound 
         {wild !== null ? (
           <div className="lk-table">
             <div className="w-full max-w-xs">
-              <p className="mb-2 text-center font-semibold">Welche Farbe?</p>
+              <p className="mb-2 text-center font-semibold">{t('Welche Farbe?')}</p>
               <div className="grid grid-cols-2 gap-2">
                 {COLORS.map((c) => (
                   <button key={c} type="button" className={`lk-swatch lk-${c}`} onClick={() => play(hand.find((h) => h.id === wild)!, c)}>
-                    <Mark color={c} /> {colorNames[c]}
+                    <Mark color={c} /> {t(colorNames[c])}
                   </button>
                 ))}
               </div>
-              <button type="button" className="min-h-11 w-full font-semibold text-muted" onClick={() => setWild(null)}>Andere Karte</button>
+              <button type="button" className="min-h-11 w-full font-semibold text-muted" onClick={() => setWild(null)}>{t('Andere Karte')}</button>
             </div>
           </div>
         ) : (
@@ -79,20 +80,20 @@ export default function Board({ view, players, you, result, sendMove, playSound 
               data-ok={myTurn && view.drawn === null}
               onClick={() => myTurn && view.drawn === null && sendMove({ type: 'draw' })}
             >
-              <span className="text-base">Ziehen</span>
+              <span className="text-base">{t('Ziehen')}</span>
             </button>
             <div className="grid justify-items-center gap-1.5">
               <CardFace card={view.top} big />
               <span className="lk-now flex items-center gap-1.5 text-sm font-semibold">
                 <span className={`inline-grid size-5 place-items-center rounded-md text-white lk-${view.color}`}><Mark color={view.color} /></span>
-                {colorNames[view.color]}
+                {t(colorNames[view.color])}
               </span>
             </div>
           </div>
         )}
         <p className="mb-1.5 min-h-12 text-center leading-snug short:min-h-0 text-muted" aria-live="polite">
           {view.last && describe(view.last, name, you)}{' '}
-          {!result && <strong className={myTurn ? 'text-text' : ''}>{myTurn ? 'Du bist dran.' : `${name(current)} ist dran.`}</strong>}
+          {!result && <strong className={myTurn ? 'text-text' : ''}>{myTurn ? t('Du bist dran.') : t('{name} ist dran.', { name: name(current) })}</strong>}
         </p>
       </div>
 
@@ -101,16 +102,16 @@ export default function Board({ view, players, you, result, sendMove, playSound 
           {myTurn && (view.drawn !== null || hand.length === 2) && (
             <div className="mb-2 flex justify-center gap-2">
               {view.drawn !== null && (
-                <button type="button" className="btn" onClick={() => sendMove({ type: 'pass' })}>Karte behalten</button>
+                <button type="button" className="btn" onClick={() => sendMove({ type: 'pass' })}>{t('Karte behalten')}</button>
               )}
               {hand.length === 2 && (
                 <button type="button" aria-pressed={announce} className={`btn ${announce ? 'btn-primary' : 'border-accent!'}`} onClick={() => setAnnounce(!announce)}>
-                  {announce ? 'Angesagt: Letzte Karte!' : 'Letzte Karte!'}
+                  {t(announce ? 'Angesagt: Uno!' : 'Uno!')}
                 </button>
               )}
             </div>
           )}
-          <div className="lk-hand pt-1.5" role="group" aria-label="Deine Karten">
+          <div className="lk-hand pt-1.5" role="group" aria-label={t('Deine Karten')}>
             {hand.map((c) => {
               const ok = playable(c);
               return (
@@ -128,16 +129,16 @@ export default function Board({ view, players, you, result, sendMove, playSound 
 
 function describe(e: LastEvent, name: (id?: string) => string, you: string | null): string {
   const mine = e.by === you;
-  if (e.action === 'draw') return mine ? 'Du hast gezogen.' : `${name(e.by)} hat gezogen.`;
-  if (e.action === 'pass') return mine ? 'Du hast nicht gelegt.' : `${name(e.by)} legt nicht.`;
+  if (e.action === 'draw') return mine ? t('Du hast gezogen.') : t('{name} hat gezogen.', { name: name(e.by) });
+  if (e.action === 'pass') return mine ? t('Du hast nicht gelegt.') : t('{name} legt nicht.', { name: name(e.by) });
   const parts: string[] = [];
-  if (e.forgot) parts.push(mine ? 'Ansage vergessen: Du ziehst 2 Karten.' : `${name(e.by)} hat die Ansage vergessen und zieht 2 Karten.`);
+  if (e.forgot) parts.push(mine ? t('Ansage vergessen: Du ziehst 2 Karten.') : t('{name} hat die Ansage vergessen und zieht 2 Karten.', { name: name(e.by) }));
   if (e.target) {
     const they = e.target === you;
     parts.push(
       e.drawn !== undefined
-        ? `${name(e.target)} ${they ? 'ziehst' : 'zieht'} ${e.drawn} Karten und setzt aus.`
-        : `${name(e.target)} ${they ? 'musst' : 'muss'} aussetzen.`,
+        ? t(they ? 'Du ziehst {n} Karten und setzt aus.' : '{name} zieht {n} Karten und setzt aus.', { name: name(e.target), n: e.drawn })
+        : t(they ? 'Du musst aussetzen.' : '{name} muss aussetzen.', { name: name(e.target) }),
     );
   }
   return parts.join(' ');

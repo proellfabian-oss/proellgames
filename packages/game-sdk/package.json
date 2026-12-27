@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./dice": "./src/dice.tsx"
+    "./dice": "./src/dice.tsx",
+    "./i18n": "./src/i18n.ts"
   },
   "dependencies": {
     "zod": "^4.0.0",

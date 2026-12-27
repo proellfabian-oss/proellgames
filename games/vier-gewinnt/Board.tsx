@@ -1,4 +1,5 @@
 import type { GameBoardProps } from '@spiele/game-sdk';
+import { t } from '@spiele/game-sdk/i18n';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef } from 'react';
 import './board.css';
 import { COLUMNS, freeCell, type Move, ROWS, type View } from './logic.ts';
@@ -52,7 +53,7 @@ export default function Board({ view, players, you, result, sendMove, playSound 
         })}
       </div>
 
-      <div className="vg-board" ref={board} role="group" aria-label="Spielbrett">
+      <div className="vg-board" ref={board} role="group" aria-label={t('Spielbrett')}>
         {Array.from({ length: COLUMNS }, (_, column) => {
           const target = freeCell(view.cells, column);
           const open = myTurn && target !== null;
@@ -64,7 +65,7 @@ export default function Board({ view, players, you, result, sendMove, playSound 
               className="vg-col"
               data-open={open}
               aria-disabled={!open}
-              aria-label={`Spalte ${column + 1}, ${free} von ${ROWS} Feldern frei`}
+              aria-label={t('Spalte {n}, {free} von {rows} Feldern frei', { n: column + 1, free, rows: ROWS })}
               onClick={() => open && sendMove({ column })}
               onKeyDown={(e) => onArrow(e, column)}
             >
@@ -94,8 +95,8 @@ export default function Board({ view, players, you, result, sendMove, playSound 
         {result
           ? null
           : myTurn
-            ? 'Du bist dran. Tippe auf eine Spalte.'
-            : `${players.find((p) => p.id === view.players[view.turn])?.name} ist dran.`}
+            ? t('Du bist dran. Tippe auf eine Spalte.')
+            : t('{name} ist dran.', { name: players.find((p) => p.id === view.players[view.turn])?.name ?? '?' })}
       </p>
     </div>
   );

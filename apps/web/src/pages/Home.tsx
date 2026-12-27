@@ -1,6 +1,7 @@
+import { t, tMessage } from '@spiele/game-sdk/i18n';
 import { CODE_LENGTH, codeSchema } from '@spiele/shared';
 import { type FormEvent, useState } from 'react';
-import { Toggles } from '../components/Toggles.tsx';
+import { SettingsButton } from '../components/Settings.tsx';
 import { saveName } from '../lib/api.ts';
 import { navigate } from '../lib/router.ts';
 import { createRoom } from '../lib/socket.ts';
@@ -37,31 +38,31 @@ export function Home({ name: initial, invite, onName }: { name: string; invite?:
 
   return (
     <div className="safe-x safe-top safe-bottom flex min-h-dvh flex-col">
-      <header className="flex justify-end p-2"><Toggles /></header>
+      <header className="flex justify-end p-2"><SettingsButton /></header>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 pb-16 short:max-w-3xl short:pb-4">
-        <h1 className="text-5xl tracking-tight short:text-3xl">Spielabend</h1>
+        <h1 className="text-5xl tracking-tight short:text-3xl">{t('Spielabend')}</h1>
         <p className="mt-2 mb-8 text-lg text-muted short:mb-4">
-          {invite ? `Du bist in den Raum ${invite} eingeladen.` : 'Mit Freunden spielen, jeder am eigenen Gerät.'}
+          {invite ? t('Du bist in den Raum {code} eingeladen.', { code: invite }) : t('Mit Freunden spielen, jeder am eigenen Gerät.')}
         </p>
 
         <form onSubmit={join} className="grid gap-5 short:grid-cols-2 short:items-end">
           <label className="block">
-            <span className="mb-1.5 block font-semibold">Dein Name</span>
+            <span className="mb-1.5 block font-semibold">{t('Dein Name')}</span>
             <input className="field" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} autoComplete="nickname" enterKeyHint="go" />
           </label>
 
           {invite ? (
-            <button className="btn btn-primary text-lg" disabled={busy}>Beitreten</button>
+            <button className="btn btn-primary text-lg" disabled={busy}>{t('Beitreten')}</button>
           ) : (
             <>
               <button type="button" className="btn btn-primary text-lg" disabled={busy} onClick={() => void go(() => createRoom())}>
-                Raum erstellen
+                {t('Raum erstellen')}
               </button>
               <button type="button" className="btn text-lg short:col-start-2" disabled={busy} onClick={() => void go(() => createRoom(true))}>
-                Allein gegen Bots
+                {t('Allein gegen Bots')}
               </button>
               <div className="border-t border-line pt-5 short:col-span-2 short:pt-3">
-                <label htmlFor="code" className="mb-1.5 block font-semibold">Einladungscode</label>
+                <label htmlFor="code" className="mb-1.5 block font-semibold">{t('Einladungscode')}</label>
                 <div className="flex gap-2">
                   <input
                     id="code"
@@ -75,13 +76,13 @@ export function Home({ name: initial, invite, onName }: { name: string; invite?:
                     spellCheck={false}
                     enterKeyHint="go"
                   />
-                  <button className="btn" disabled={busy}>Beitreten</button>
+                  <button className="btn" disabled={busy}>{t('Beitreten')}</button>
                 </div>
               </div>
             </>
           )}
         </form>
-        <p role="alert" className="mt-4 min-h-6 font-semibold text-danger">{error}</p>
+        <p role="alert" className="mt-4 min-h-6 font-semibold text-danger">{error && tMessage(error)}</p>
       </main>
     </div>
   );

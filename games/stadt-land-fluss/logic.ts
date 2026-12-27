@@ -1,6 +1,7 @@
 import type { GameContext, GameDefinition } from '@spiele/game-sdk';
 import { z } from 'zod';
 import { botAnswers } from './bot-words.ts';
+import { isKnown, normalize } from './check.ts';
 
 // Hier anpassen
 export const CATEGORIES = ['Stadt', 'Land', 'Fluss', 'Name', 'Tier', 'Beruf'];
@@ -21,11 +22,12 @@ const moveSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('write'), round, answers }),
   z.object({ type: z.literal('stop'), round, answers }),
   z.object({
-    type: z.literal('reject'),
+    type: z.literal('vote'),
     round,
     playerId: z.string().max(64),
     category: z.int().min(0).max(CATEGORIES.length - 1),
-    reject: z.boolean(),
+    /** true = gegen das Urteil der Wortprüfung */
+    against: z.boolean(),
   }),
   z.object({ type: z.literal('ready'), round }),
 ]);
@@ -33,6 +35,8 @@ export type Move = z.infer<typeof moveSchema>;
 
 export interface State {
   order: string[];
+  /** Bots stimmen nicht ab. Fehlt in Partien von vor Version 1.1. */
+  bots?: string[];
   phase: 'write' | 'review' | 'over';
   round: number;
   usedLetters: string;
@@ -41,7 +45,7 @@ export interface State {
   stoppedBy: string | null;
   finished: string[];
   answers: Record<string, string[]>;
-  /** Schlüssel "spieler:kategorie" -> wer ablehnt */
+  /** Schlüssel "spieler:kategorie" -> wer dem Urteil der Wortprüfung widerspricht */
   rejects: Record<string, string[]>;
   ready: string[];
   totals: Record<string, number>;
@@ -51,8 +55,12 @@ export interface Entry {
   playerId: string;
   text: string;
   points: number;
-  status: 'ok' | 'empty' | 'letter' | 'rejected';
-  rejectedBy: string[];
+  /** country = kein Land, unknown = nicht in der Wortliste */
+  status: 'ok' | 'empty' | 'letter' | 'country' | 'unknown' | 'rejected';
+  /** Wer dem Urteil der Wortprüfung widerspricht */
+  against: string[];
+  /** Wer darüber abstimmen darf */
+  voters: string[];
 }
 
 export interface View {
@@ -73,25 +81,30 @@ export interface View {
 }
 
 const clean = (s: string) => s.replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim().slice(0, MAX_ANSWER);
-/** Vergleichsform: Groß/Klein, Akzente und Bindestriche zählen nicht. "Österreich" passt zu O. */
-export const normalize = (s: string) =>
-  s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ß', 'ss').replace(/[\s-]+/g, '');
+/** Über eine Antwort entscheiden die anderen Menschen. Wer nur gegen Bots spielt, bestätigt unbekannte Wörter selbst. */
+function votersFor(state: State, playerId: string, known: boolean): string[] {
+  const humans = state.order.filter((id) => !state.bots?.includes(id));
+  const others = humans.filter((id) => id !== playerId);
+  return others.length || known ? others : humans;
+}
+
+function judge(state: State, playerId: string, category: number): Entry {
+  const text = state.answers[playerId]?.[category] ?? '';
+  const entry = (status: Entry['status'], voters: string[] = [], against: string[] = []): Entry => ({ playerId, text, status, voters, against, points: 0 });
+  if (!text) return entry('empty');
+  if (normalize(text)[0] !== state.letter.toLowerCase()) return entry('letter');
+  const known = isKnown(CATEGORIES[category]!, text);
+  // Die Länderliste ist vollständig, da gibt es nichts abzustimmen.
+  if (!known && CATEGORIES[category] === 'Land') return entry('country');
+  const voters = votersFor(state, playerId, known);
+  const against = (state.rejects[`${playerId}:${category}`] ?? []).filter((id) => voters.includes(id));
+  const overruled = against.length > voters.length / 2;
+  return entry(known ? (overruled ? 'rejected' : 'ok') : overruled ? 'ok' : 'unknown', voters, against);
+}
 
 export function score(state: State): Entry[][] {
   return CATEGORIES.map((_, category) => {
-    const entries = state.order.map((playerId): Entry => {
-      const text = state.answers[playerId]?.[category] ?? '';
-      const rejectedBy = state.rejects[`${playerId}:${category}`] ?? [];
-      const others = state.order.length - 1;
-      const status = !text
-        ? 'empty'
-        : normalize(text)[0] !== state.letter.toLowerCase()
-          ? 'letter'
-          : rejectedBy.length > others / 2
-            ? 'rejected'
-            : 'ok';
-      return { playerId, text, status, rejectedBy, points: 0 };
-    });
+    const entries = state.order.map((playerId) => judge(state, playerId, category));
     const valid = entries.filter((e) => e.status === 'ok');
     for (const e of valid) {
       const same = valid.filter((v) => normalize(v.text) === normalize(e.text)).length;
@@ -134,7 +147,8 @@ export const stadtLandFluss: GameDefinition<State, Move, View> = {
     rules: [
       `Ihr spielt ${ROUNDS} Runden. In jeder Runde sucht ihr zu einem Buchstaben: ${CATEGORIES.join(', ')}.`,
       `Ihr habt ${WRITE_MS / 1000} Sekunden. Wer alles ausgefüllt hat, tippt auf „Stopp!“. Die anderen haben dann noch ${AFTER_STOP_MS / 1000} Sekunden.`,
-      'Danach prüft ihr gemeinsam. Antworten mit falschem Anfangsbuchstaben zählen nie. Lehnen mehr als die Hälfte der anderen eine Antwort ab, zählt sie auch nicht.',
+      'Danach wird geprüft. Falsche Anfangsbuchstaben und Länder, die es nicht gibt, zählen nie. Wörter, die das Spiel nicht kennt, zählen erst, wenn mehr als die Hälfte der anderen sie bestätigt.',
+      'Umgekehrt könnt ihr eine Antwort gemeinsam ablehnen. Spielst du nur gegen Bots, bestätigst du unbekannte Wörter selbst.',
       `${POINTS.only} Punkte: Nur du hast eine gültige Antwort. ${POINTS.unique} Punkte: Niemand sonst hat dieselbe. ${POINTS.shared} Punkte: Jemand hat dieselbe Antwort.`,
       'Umlaute zählen als Grundbuchstabe: Österreich passt zu O.',
     ],
@@ -146,6 +160,7 @@ export const stadtLandFluss: GameDefinition<State, Move, View> = {
   setup(ctx) {
     const state: State = {
       order: ctx.players.map((p) => p.id),
+      bots: ctx.players.filter((p) => p.bot).map((p) => p.id),
       phase: 'write',
       round: 0,
       usedLetters: '',
@@ -189,11 +204,13 @@ export const stadtLandFluss: GameDefinition<State, Move, View> = {
       if (state.ready.length === state.order.length) finishReview(state, ctx);
       return { ok: true, state };
     }
-    if (move.playerId === playerId) return { ok: false, error: 'Über die eigene Antwort entscheiden die anderen.' };
     if (!state.order.includes(move.playerId)) return { ok: false, error: 'Diese Person spielt nicht mit.' };
+    if (!judge(state, move.playerId, move.category).voters.includes(playerId)) {
+      return { ok: false, error: move.playerId === playerId ? 'Über die eigene Antwort entscheiden die anderen.' : 'Darüber wird nicht abgestimmt.' };
+    }
     const key = `${move.playerId}:${move.category}`;
     const voters = (state.rejects[key] ?? []).filter((id) => id !== playerId);
-    state.rejects[key] = move.reject ? [...voters, playerId] : voters;
+    state.rejects[key] = move.against ? [...voters, playerId] : voters;
     return { ok: true, state };
   },
 

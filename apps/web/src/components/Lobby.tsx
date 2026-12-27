@@ -1,3 +1,4 @@
+import { t, tMessage } from '@spiele/game-sdk/i18n';
 import type { GameInfo, MemberView, RoomView } from '@spiele/shared';
 import { BOT_LEVELS, MAX_MEMBERS } from '@spiele/shared';
 import { gameClients } from '@spiele/games/registry.client';
@@ -6,6 +7,7 @@ import { copyText, roomLink } from '../lib/share.ts';
 import type { Act } from '../lib/useRoom.ts';
 import { Icon } from './Icon.tsx';
 import { Modal } from './Modal.tsx';
+import { Scores } from './Scores.tsx';
 
 interface Props {
   room: RoomView;
@@ -15,7 +17,7 @@ interface Props {
 type Question = { title: string; text: string; yes: string; run(): void };
 
 const range = (g: GameInfo) =>
-  g.minPlayers === g.maxPlayers ? `${g.minPlayers} Personen` : `${g.minPlayers}–${g.maxPlayers} Personen`;
+  t('{n} Personen', { n: g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}–${g.maxPlayers}` });
 
 export function Lobby({ room, games, act }: Props) {
   const isHost = room.you === room.hostId;
@@ -33,28 +35,30 @@ export function Lobby({ room, games, act }: Props) {
   const addBot = () => void act('room:add-bot', {});
 
   const hint = !game
-    ? 'Wählt ein Spiel aus.'
+    ? t('Wählt ein Spiel aus.')
     : chosen.length < game.minPlayers
       ? online.length < game.minPlayers
-        ? `${game.minPlayers - online.length === 1 ? 'Es fehlt noch eine Person' : `Es fehlen noch ${game.minPlayers - online.length} Personen`}. Teile den Code oder füge Bots hinzu.`
-        : `Wähle mindestens ${game.minPlayers} Personen aus.`
+        ? game.minPlayers - online.length === 1
+          ? t('Es fehlt noch eine Person. Teile den Code oder füge Bots hinzu.')
+          : t('Es fehlen noch {n} Personen. Teile den Code oder füge Bots hinzu.', { n: game.minPlayers - online.length })
+        : t('Wähle mindestens {n} Personen aus.', { n: game.minPlayers })
       : chosen.length > game.maxPlayers
-        ? `Höchstens ${game.maxPlayers} Personen können mitspielen.`
-        : `${room.members.filter((m) => chosen.includes(m.id)).map((m) => m.name).join(', ')} spielen.`;
+        ? t('Höchstens {n} Personen können mitspielen.', { n: game.maxPlayers })
+        : t('{names} spielen.', { names: room.members.filter((m) => chosen.includes(m.id)).map((m) => m.name).join(', ') });
 
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-7 p-4 pb-6 md:grid-cols-2 md:p-6">
       <Invite code={room.code} />
 
       <section className="md:row-span-2">
-        <h2 className="mb-3 text-xl">Spiel</h2>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-2 short:grid-cols-4" role={isHost ? 'radiogroup' : undefined} aria-label="Spiel auswählen">
+        <h2 className="mb-3 text-xl">{t('Spiel')}</h2>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-2 short:grid-cols-4" role={isHost ? 'radiogroup' : undefined} aria-label={t('Spiel auswählen')}>
           {games.map((g) => {
             const active = g.id === room.selectedGameId;
             const content = (
               <>
                 <img src={gameClients[g.id]?.thumbnail} alt="" className="aspect-[2/1] w-full rounded-lg object-cover" />
-                <span className="font-display mt-1.5 block leading-tight font-bold">{g.name}</span>
+                <span className="font-display mt-1.5 block leading-tight font-bold">{tMessage(g.name)}</span>
                 <span className="block text-sm text-muted">{range(g)}</span>
               </>
             );
@@ -68,10 +72,10 @@ export function Lobby({ room, games, act }: Props) {
             );
           })}
         </div>
-        {game && <p className="mt-3 text-center text-muted">{game.description}</p>}
+        {game && <p className="mt-3 text-center text-muted">{tMessage(game.description)}</p>}
         {room.members.some((m) => m.bot) && game?.bots && (
           <div className="mt-3 flex items-center gap-3">
-            <span id="bot-level" className="font-semibold">Bots</span>
+            <span id="bot-level" className="font-semibold">{t('Bots')}</span>
             {isHost ? (
               <div role="radiogroup" aria-labelledby="bot-level" className="grid flex-1 grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1">
                 {BOT_LEVELS.map((level) => (
@@ -83,12 +87,12 @@ export function Lobby({ room, games, act }: Props) {
                     className={`min-h-11 rounded-lg font-semibold capitalize ${room.botLevel === level ? 'bg-accent text-on-accent' : ''}`}
                     onClick={() => void act('room:bot-level', { level })}
                   >
-                    {level}
+                    {t(level)}
                   </button>
                 ))}
               </div>
             ) : (
-              <span className="text-muted capitalize">{room.botLevel}</span>
+              <span className="text-muted capitalize">{t(room.botLevel)}</span>
             )}
           </div>
         )}
@@ -100,18 +104,18 @@ export function Lobby({ room, games, act }: Props) {
                 <button type="button" className="btn" onClick={addBot}>+ Bot</button>
               )}
               <button type="button" className="btn btn-primary flex-1 text-lg" disabled={!enough} onClick={() => void act('game:start', { playerIds: chosen })}>
-                Spiel starten
+                {t('Spiel starten')}
               </button>
             </div>
           )}
           <p className="mt-1.5 text-center text-sm text-muted" aria-live="polite">
-            {isHost ? hint : `${host?.name ?? 'Der Gastgeber'} wählt das Spiel und startet.`}
+            {isHost ? hint : t('{name} wählt das Spiel und startet.', { name: host?.name ?? t('Der Gastgeber') })}
           </p>
         </div>
       </section>
 
       <section>
-        <h2 className="mb-2 text-xl">Im Raum</h2>
+        <h2 className="mb-2 text-xl">{t('Im Raum')}</h2>
         <ul className="divide-y divide-line">
           {room.members.map((m) => (
             <li key={m.id} className="flex min-h-14 items-center gap-3">
@@ -123,22 +127,22 @@ export function Lobby({ room, games, act }: Props) {
                     type="checkbox"
                     className="size-5 accent-accent"
                     checked={chosen.includes(m.id)}
-                    aria-label={`${m.name} spielt mit`}
+                    aria-label={t('{name} spielt mit', { name: m.name })}
                     onChange={(e) => setPicked(e.target.checked ? [...chosen, m.id] : chosen.filter((id) => id !== m.id))}
                   />
-                  spielt
+                  {t('spielt')}
                 </label>
               )}
               {isHost && m.id !== room.you && (
                 <button
                   type="button"
                   className="icon-btn"
-                  aria-label={`${m.name} entfernen`}
+                  aria-label={t('{name} entfernen', { name: m.name })}
                   onClick={() =>
                     m.bot ? void act('room:kick', { playerId: m.id }) : setQuestion({
-                      title: `${m.name} entfernen?`,
-                      text: 'Die Person kann diesem Raum danach nicht mehr beitreten.',
-                      yes: 'Entfernen',
+                      title: t('{name} entfernen?', { name: m.name }),
+                      text: t('Die Person kann diesem Raum danach nicht mehr beitreten.'),
+                      yes: t('Entfernen'),
                       run: () => void act('room:kick', { playerId: m.id }),
                     })
                   }
@@ -149,9 +153,15 @@ export function Lobby({ room, games, act }: Props) {
             </li>
           ))}
         </ul>
+        {room.scores.length > 0 && (
+          <>
+            <h2 className="mt-6 mb-2 text-xl">{t('Rangliste')}</h2>
+            <Scores room={room} act={act} />
+          </>
+        )}
         <div className="mt-5 flex flex-wrap gap-2">
           <button type="button" className="btn flex-1" onClick={() => void act('room:leave', {})}>
-            Raum verlassen
+            {t('Raum verlassen')}
           </button>
           {isHost && (
             <button
@@ -159,14 +169,14 @@ export function Lobby({ room, games, act }: Props) {
               className="btn btn-danger flex-1"
               onClick={() =>
                 setQuestion({
-                  title: 'Raum schließen?',
-                  text: 'Alle werden getrennt, und der Chat wird gelöscht.',
-                  yes: 'Raum schließen',
+                  title: t('Raum schließen?'),
+                  text: t('Alle werden getrennt, und der Chat wird gelöscht.'),
+                  yes: t('Raum schließen'),
                   run: () => void act('room:close', {}),
                 })
               }
             >
-              Raum schließen
+              {t('Raum schließen')}
             </button>
           )}
         </div>
@@ -176,7 +186,7 @@ export function Lobby({ room, games, act }: Props) {
         <Modal title={question.title} onClose={() => setQuestion(null)}>
           <p className="mb-5 text-muted">{question.text}</p>
           <div className="flex gap-2">
-            <button type="button" className="btn flex-1" onClick={() => setQuestion(null)}>Abbrechen</button>
+            <button type="button" className="btn flex-1" onClick={() => setQuestion(null)}>{t('Abbrechen')}</button>
             <button
               type="button"
               className="btn btn-danger flex-1"
@@ -196,11 +206,10 @@ export function Lobby({ room, games, act }: Props) {
 
 function MemberText({ m, room }: { m: MemberView; room: RoomView }) {
   const notes = [
-    m.id === room.you && 'du',
-    m.id === room.hostId && 'Gastgeber',
-    m.bot && 'Computer',
-    !m.online && 'offline',
-    m.wins > 0 && `${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}`,
+    m.id === room.you && t('du'),
+    m.id === room.hostId && t('Gastgeber'),
+    m.bot && t('Computer'),
+    !m.online && t('offline'),
   ].filter(Boolean);
   return (
     <span className="min-w-0 flex-1">
@@ -220,12 +229,12 @@ function Invite({ code }: { code: string }) {
   async function share() {
     if (!navigator.share) return copy(roomLink(code));
     // Abbrechen im Teilen-Menü ist kein Fehler.
-    await navigator.share({ title: 'Spielabend', text: `Komm in meinen Spielraum: ${code}`, url: roomLink(code) }).catch(() => {});
+    await navigator.share({ title: t('Spielabend'), text: t('Komm in meinen Spielraum: {code}', { code }), url: roomLink(code) }).catch(() => {});
   }
   return (
     <section>
-      <h2 className="mb-3 text-xl">Einladen</h2>
-      <p className="grid max-w-sm grid-cols-6 gap-1.5" aria-label={`Raumcode ${code.split('').join(' ')}`}>
+      <h2 className="mb-3 text-xl">{t('Einladen')}</h2>
+      <p className="grid max-w-sm grid-cols-6 gap-1.5" aria-label={t('Raumcode {code}', { code: code.split('').join(' ') })}>
         {code.split('').map((c, i) => (
           <span key={i} aria-hidden="true" className="font-display grid aspect-[4/5] place-items-center rounded-xl border-b-4 border-line bg-surface text-3xl font-bold">
             {c}
@@ -234,10 +243,10 @@ function Invite({ code }: { code: string }) {
       </p>
       <div className="mt-3 flex max-w-sm gap-2">
         <button type="button" className="btn flex-1" onClick={() => void copy(code)}>
-          <Icon name="copy" /> {copied ? 'Kopiert' : 'Code'}
+          <Icon name="copy" /> {t(copied ? 'Kopiert' : 'Code')}
         </button>
         <button type="button" className="btn btn-primary flex-1" onClick={() => void share()}>
-          <Icon name="share" /> Link teilen
+          <Icon name="share" /> {t('Link teilen')}
         </button>
       </div>
     </section>

@@ -1,5 +1,6 @@
 import type { GameBoardProps } from '@spiele/game-sdk';
 import { Dice, useRoll } from '@spiele/game-sdk/dice';
+import { t } from '@spiele/game-sdk/i18n';
 import { type ReactNode, useEffect, useRef } from 'react';
 import './board.css';
 import { type Move, PIECES, TRACK, trackField, type View } from './logic.ts';
@@ -25,7 +26,7 @@ export default function Board({ view: live, players, you, result, sendMove, play
   const { shown: view, rolling } = useRoll(live);
   const current = view.order[view.turn]!;
   const myTurn = !result && current === you;
-  const name = (id: string) => (id === you ? 'Du' : (players.find((p) => p.id === id)?.name ?? '?'));
+  const name = (id: string) => (id === you ? t('Du') : (players.find((p) => p.id === id)?.name ?? '?'));
 
   const heard = useRef(live.rolls);
   useEffect(() => {
@@ -44,14 +45,18 @@ export default function Board({ view: live, players, you, result, sendMove, play
   const story = !last
     ? ''
     : last.captured
-      ? `${name(last.by)} ${last.by === you ? 'schickst' : 'schickt'} eine Figur von ${last.captured === you ? 'dir' : name(last.captured)} ins Haus.`
+      ? last.by === you
+        ? t('Du schickst eine Figur von {name} ins Haus.', { name: name(last.captured) })
+        : last.captured === you
+          ? t('{name} schickt eine Figur von dir ins Haus.', { name: name(last.by) })
+          : t('{name} schickt eine Figur von {other} ins Haus.', { name: name(last.by), other: name(last.captured) })
       : last.stuck
-        ? `${name(last.by)} ${last.by === you ? 'kannst' : 'kann'} mit der ${last.roll} nicht ziehen.`
+        ? t(last.by === you ? 'Du kannst mit der {n} nicht ziehen.' : '{name} kann mit der {n} nicht ziehen.', { name: name(last.by), n: last.roll })
         : '';
 
   return (
     <div className="ld">
-      <div className="ld-board" role="group" aria-label="Spielbrett">
+      <div className="ld-board" role="group" aria-label={t('Spielbrett')}>
         {track.map((spot, i) => (
           <span key={i} className={`ld-spot ld-${Math.floor(i / 10)}`} data-tint={i % 10 === 0} style={place(spot)}><i /></span>
         ))}
@@ -63,7 +68,7 @@ export default function Board({ view: live, players, you, result, sendMove, play
           return view.pieces[id]!.map((position, piece) => {
             const spot = position < 0 ? homes[seat]![piece]! : position < TRACK ? track[trackField(seat, position)]! : goals[seat]![position - TRACK]!;
             const ok = myTurn && !rolling && id === you && view.movable.includes(piece);
-            const where = position < 0 ? 'im Haus' : position < TRACK ? `Feld ${position + 1} von ${TRACK}` : 'im Ziel';
+            const where = position < 0 ? t('im Haus') : position < TRACK ? t('Feld {n} von {total}', { n: position + 1, total: TRACK }) : t('im Ziel');
             return (
               <button
                 key={`${id}-${piece}`}
@@ -73,7 +78,7 @@ export default function Board({ view: live, players, you, result, sendMove, play
                 data-ok={ok}
                 aria-disabled={!ok}
                 tabIndex={ok ? 0 : -1}
-                aria-label={`${name(id)}, Figur ${piece + 1}, ${where}`}
+                aria-label={t('{name}, Figur {n}, {where}', { name: name(id), n: piece + 1, where })}
                 onClick={() => ok && sendMove({ type: 'move', piece })}
               >
                 <i><Mark seat={seat} /></i>
@@ -88,9 +93,9 @@ export default function Board({ view: live, players, you, result, sendMove, play
           <Dice values={live.last && [live.last.roll]} rolls={live.rolls} rolling={rolling} canRoll={myTurn && !rolling && view.dice === null} onRoll={() => sendMove({ type: 'roll' })} />
           {!result && (
             <p className="min-w-36 leading-snug" aria-live="polite">
-              <strong className="block">{myTurn ? 'Du bist dran' : `${name(current)} ist dran`}</strong>
+              <strong className="block">{myTurn ? t('Du bist dran') : t('{name} ist dran', { name: name(current) })}</strong>
               <span className="text-sm text-muted">
-                {rolling ? 'Der Würfel rollt …' : !myTurn ? (last ? `Gewürfelt: ${last.roll}` : '') : view.dice === null ? 'Tippe auf den Würfel' : `${view.dice} gewürfelt: Figur antippen`}
+                {rolling ? t('Der Würfel rollt …') : !myTurn ? (last ? t('Gewürfelt: {n}', { n: last.roll }) : '') : view.dice === null ? t('Tippe auf den Würfel') : t('{n} gewürfelt: Figur antippen', { n: view.dice })}
               </span>
             </p>
           )}
@@ -101,7 +106,7 @@ export default function Board({ view: live, players, you, result, sendMove, play
             const seat = view.seats[id]!;
             return (
               <li key={id} aria-current={(!result && id === current) || undefined} className={`flex max-w-40 items-center gap-1.5 rounded-xl border-2 px-2 py-1 text-sm ${!result && id === current ? 'border-accent bg-surface' : 'border-line'}`}>
-                <span className={`ld-${seat} grid size-6 flex-none place-items-center rounded-full text-white`} style={{ background: 'var(--ld)' }} title={colorNames[seat]}><Mark seat={seat} /></span>
+                <span className={`ld-${seat} grid size-6 flex-none place-items-center rounded-full text-white`} style={{ background: 'var(--ld)' }} title={t(colorNames[seat]!)}><Mark seat={seat} /></span>
                 <span className="truncate font-semibold">{name(id)}</span>
                 <span className="text-muted">{view.pieces[id]!.filter((p) => p >= TRACK).length}/{PIECES}</span>
               </li>

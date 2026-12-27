@@ -1,10 +1,13 @@
 import type { ComponentType } from 'react';
 import type { ZodType } from 'zod';
+import type { Texts } from './i18n.ts';
 
 /** Alles, was die Plattform über einen Mitspieler verrät. */
 export interface PlayerInfo {
   id: string;
   name: string;
+  /** Gesetzt, wenn der Computer spielt */
+  bot?: boolean;
 }
 
 export interface GameMeta {
@@ -95,6 +98,8 @@ export interface GameBoardProps<View, Move> {
 
 export interface GameClient {
   thumbnail: string;
+  /** Englische und türkische Fassung aller deutschen Texte des Spiels */
+  texts: Texts;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   load(): Promise<{ default: ComponentType<GameBoardProps<any, any>> }>;
 }

@@ -1,4 +1,4 @@
-// Spielfeld und Zahlen von „Mein Kiez“. Hier anpassen.
+// Spielfeld und Zahlen von „Monopoly“. Hier anpassen.
 export const ROUNDS = 20;
 export const START_MONEY = 800;
 export const LAP_BONUS = 150;

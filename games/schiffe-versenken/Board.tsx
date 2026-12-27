@@ -1,4 +1,5 @@
 import type { GameBoardProps } from '@spiele/game-sdk';
+import { t } from '@spiele/game-sdk/i18n';
 import { useEffect, useRef, useState } from 'react';
 import './board.css';
 import { conflicts, FLEET, knownCells, type Move, randomFleet, type Sea, type Ship, shipCells, SIZE, type View } from './logic.ts';
@@ -11,7 +12,7 @@ export default function Board(props: Props) {
   const { view, players, you, result, sendMove, playSound } = props;
   const me = you ? view.players.indexOf(you) : -1;
   const [picked, setPicked] = useState<number | null>(null);
-  const name = (i: number) => (i === me ? 'Du' : (players.find((p) => p.id === view.players[i])?.name ?? '?'));
+  const name = (i: number) => (i === me ? t('Du') : (players.find((p) => p.id === view.players[i])?.name ?? '?'));
   const myTurn = !result && view.phase === 'shoot' && view.turn === me;
 
   const count = view.seas[0]!.shots.length + view.seas[1]!.shots.length;
@@ -25,7 +26,7 @@ export default function Board(props: Props) {
   if (view.phase === 'place') {
     if (me >= 0 && !view.placed[me]) return <Placement sendMove={sendMove} />;
     const open = [0, 1].filter((i) => !view.placed[i]).map(name);
-    return <p className="py-10 text-center text-lg">Schiffe verteilen: Es fehlt noch {open.join(' und ')}.</p>;
+    return <p className="py-10 text-center text-lg">{t('Schiffe verteilen: Es fehlt noch {names}.', { names: open.join(t(' und ')) })}</p>;
   }
 
   const target = me >= 0 ? 1 - me : 1;
@@ -41,20 +42,20 @@ export default function Board(props: Props) {
     <div className="sv">
       <div className="sv-main">
         <p className="mb-1.5 text-center short:hidden" aria-live="polite">
-          {!result && <strong>{myTurn ? 'Du bist dran. Wähle ein Feld.' : `${name(view.turn)} ${view.turn === me ? 'bist' : 'ist'} dran.`}</strong>}
+          {!result && <strong>{myTurn ? t('Du bist dran. Wähle ein Feld.') : t('{name} ist dran.', { name: name(view.turn) })}</strong>}
         </p>
-        <SeaGrid sea={view.seas[target]!} known={known} picked={picked} onTap={myTurn ? tap : undefined} title={`Meer von ${name(target)}`} />
+        <SeaGrid sea={view.seas[target]!} known={known} picked={picked} onTap={myTurn ? tap : undefined} title={t('Meer von {name}', { name: name(target) })} />
       </div>
       <div>
         {me >= 0 && !result && (
           <button type="button" className="btn btn-primary mx-auto my-2 flex w-full max-w-sm short:mt-0" disabled={!myTurn || picked === null} onClick={() => picked !== null && sendMove({ type: 'shoot', cell: picked })}>
-            {!myTurn ? `${name(view.turn)} ist dran` : picked === null ? 'Feld wählen' : `Auf ${label(picked)} schießen`}
+            {!myTurn ? t('{name} ist dran', { name: name(view.turn) }) : picked === null ? t('Feld wählen') : t('Auf {field} schießen', { field: label(picked) })}
           </button>
         )}
-        <p className="mb-2 text-center text-sm text-muted">Noch gesucht: {view.seas[target]!.afloat.join(', ') || 'nichts'}</p>
+        <p className="mb-2 text-center text-sm text-muted">{t('Noch gesucht: {list}', { list: view.seas[target]!.afloat.join(', ') || t('nichts') })}</p>
         <div className="sv-side">
-          <p className="mb-1 text-center text-sm font-semibold">{own === me ? 'Dein Meer' : `Meer von ${name(own)}`}</p>
-          <SeaGrid sea={view.seas[own]!} known={knownCells(view.seas[own]!)} title={own === me ? 'Dein Meer' : `Meer von ${name(own)}`} />
+          <p className="mb-1 text-center text-sm font-semibold">{own === me ? t('Dein Meer') : t('Meer von {name}', { name: name(own) })}</p>
+          <SeaGrid sea={view.seas[own]!} known={knownCells(view.seas[own]!)} title={own === me ? t('Dein Meer') : t('Meer von {name}', { name: name(own) })} />
         </div>
       </div>
     </div>
@@ -76,7 +77,7 @@ function SeaGrid({ sea, known, picked, onTap, title }: { sea: Sea; known: Set<nu
           'data-ship': ships.has(cell),
           'data-sunk': sunk.has(cell),
           'data-picked': picked === cell,
-          'aria-label': `${label(cell)}, ${state}`,
+          'aria-label': `${label(cell)}, ${t(state)}`,
         };
         const mark = shot && <span className={`${shot.hit ? 'sv-hit' : 'sv-miss'} ${cell === last ? 'sv-new' : ''}`} />;
         return onTap ? (
@@ -108,8 +109,8 @@ function Placement({ sendMove }: Pick<Props, 'sendMove'>) {
   return (
     <div className="sv">
       <div className="sv-main">
-        <p className="mb-1.5 text-center text-muted short:hidden">Tippe ein Schiff an, dann sein neues Feld.</p>
-        <div className="sv-grid" role="group" aria-label="Deine Aufstellung">
+        <p className="mb-1.5 text-center text-muted short:hidden">{t('Tippe ein Schiff an, dann sein neues Feld.')}</p>
+        <div className="sv-grid" role="group" aria-label={t('Deine Aufstellung')}>
           {cells.map((cell) => {
             const ship = at(cell);
             return (
@@ -121,7 +122,7 @@ function Placement({ sendMove }: Pick<Props, 'sendMove'>) {
                 data-ship={ship >= 0}
                 data-bad={bad.includes(ship)}
                 data-picked={ship === selected}
-                aria-label={`${label(cell)}, ${ship >= 0 ? `Schiff der Länge ${FLEET[ship]}` : 'frei'}`}
+                aria-label={`${label(cell)}, ${ship >= 0 ? t('Schiff der Länge {n}', { n: FLEET[ship]! }) : t('frei')}`}
                 onClick={() => (ship >= 0 && ship !== selected ? setSelected(ship) : put(selected, { ...ships[selected]!, cell }))}
               />
             );
@@ -130,11 +131,11 @@ function Placement({ sendMove }: Pick<Props, 'sendMove'>) {
       </div>
       <div className="mx-auto mt-3 w-full max-w-sm short:mt-0">
         <div className="flex gap-2">
-          <button type="button" className="btn flex-1" onClick={() => put(selected, { ...ships[selected]!, horizontal: !ships[selected]!.horizontal })}>Drehen</button>
-          <button type="button" className="btn flex-1" onClick={() => setShips(randomFleet(Math.random))}>Mischen</button>
+          <button type="button" className="btn flex-1" onClick={() => put(selected, { ...ships[selected]!, horizontal: !ships[selected]!.horizontal })}>{t('Drehen')}</button>
+          <button type="button" className="btn flex-1" onClick={() => setShips(randomFleet(Math.random))}>{t('Mischen')}</button>
         </div>
-        <button type="button" className="btn btn-primary mt-2 w-full text-lg" disabled={bad.length > 0} onClick={() => sendMove({ type: 'place', ships })}>Fertig</button>
-        <p className="mt-2 min-h-6 text-center text-sm text-danger" aria-live="polite">{bad.length > 0 && 'Die roten Schiffe berühren sich.'}</p>
+        <button type="button" className="btn btn-primary mt-2 w-full text-lg" disabled={bad.length > 0} onClick={() => sendMove({ type: 'place', ships })}>{t('Fertig')}</button>
+        <p className="mt-2 min-h-6 text-center text-sm text-danger" aria-live="polite">{bad.length > 0 && t('Die roten Schiffe berühren sich.')}</p>
       </div>
     </div>
   );

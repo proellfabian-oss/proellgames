@@ -1,5 +1,6 @@
 import type { GameBoardProps } from '@spiele/game-sdk';
 import { Dice, useRoll } from '@spiele/game-sdk/dice';
+import { t, tMessage } from '@spiele/game-sdk/i18n';
 import { useEffect, useRef, useState } from 'react';
 import './board.css';
 import { FIELDS, LEVEL_FACTOR, STREETS } from './board-data.ts';
@@ -16,7 +17,7 @@ export default function Board({ view: live, players, you, result, sendMove, play
   const [open, setOpen] = useState<number | null>(null);
   const current = view.order[view.turn]!;
   const myTurn = !result && current === you;
-  const name = (id: string) => (id === you ? 'Du' : (players.find((p) => p.id === id)?.name ?? '?'));
+  const name = (id: string) => (id === you ? t('Du') : (players.find((p) => p.id === id)?.name ?? '?'));
   const seat = (id: string) => view.order.indexOf(id);
   const deciding = view.phase === 'buy' || view.phase === 'expand';
   const at = view.position[current]!;
@@ -36,7 +37,7 @@ export default function Board({ view: live, players, you, result, sendMove, play
 
   return (
     <div className="mk">
-      <div className="mk-board" role="group" aria-label="Spielfeld">
+      <div className="mk-board" role="group" aria-label={t('Spielfeld')}>
         {FIELDS.map((field, i) => {
           const shop = view.shops[i];
           const here = view.order.filter((id) => view.position[id] === i && !view.out.includes(id));
@@ -47,7 +48,7 @@ export default function Board({ view: live, players, you, result, sendMove, play
               className="mk-field board-cell"
               style={place(i)}
               data-open={shown === i}
-              aria-label={`${field.name}${shop ? `, gehört ${name(shop.owner)}` : ''}${here.length ? `, hier: ${here.map(name).join(', ')}` : ''}`}
+              aria-label={[t(field.name), shop && t('gehört {name}', { name: name(shop.owner) }), here.length > 0 && t('hier: {names}', { names: here.map(name).join(', ') })].filter(Boolean).join(', ')}
               onClick={() => setOpen(open === i ? null : i)}
             >
               {field.kind === 'shop' && <span className="mk-street" style={{ background: STREETS[field.street]!.color }} />}
@@ -60,11 +61,11 @@ export default function Board({ view: live, players, you, result, sendMove, play
         <div className="mk-center">
           <Dice values={live.dice} count={2} rolls={live.rolls} rolling={rolling} canRoll={myTurn && !rolling && view.phase === 'roll'} onRoll={() => sendMove({ type: 'roll' })} />
           {shown !== null && !rolling ? (
-            <Details view={view} field={shown} name={name} />
+            <Details view={view} field={shown} you={you} name={name} />
           ) : (
             <>
-              <span className="text-sm text-muted">Runde {view.round} von {view.rounds}</span>
-              <p className="line-clamp-4 text-sm leading-snug" aria-live="polite">{rolling ? 'Die Würfel rollen …' : (view.log.at(-1) ?? 'Willkommen im Viertel!')}</p>
+              <span className="text-sm text-muted">{t('Runde {n} von {total}', { n: view.round, total: view.rounds })}</span>
+              <p className="line-clamp-4 text-sm leading-snug" aria-live="polite">{rolling ? t('Die Würfel rollen …') : tMessage(view.log.at(-1) ?? 'Willkommen im Viertel!')}</p>
             </>
           )}
         </div>
@@ -75,14 +76,14 @@ export default function Board({ view: live, players, you, result, sendMove, play
           <div className="flex gap-2">
             {myTurn && deciding && !rolling ? (
               <>
-                <button type="button" className="btn flex-1" onClick={() => sendMove({ type: 'skip' })}>Nein danke</button>
+                <button type="button" className="btn flex-1" onClick={() => sendMove({ type: 'skip' })}>{t('Nein danke')}</button>
                 <button type="button" className="btn btn-primary flex-1" onClick={() => sendMove({ type: view.phase as 'buy' | 'expand' })}>
-                  {view.phase === 'buy' ? `Kaufen (${priceOf(at)})` : `Ausbauen (${expandCost(at)})`}
+                  {view.phase === 'buy' ? t('Kaufen ({n})', { n: priceOf(at) }) : t('Ausbauen ({n})', { n: expandCost(at) })}
                 </button>
               </>
             ) : (
               <p className="grid min-h-12 flex-1 place-items-center text-center font-semibold" aria-live="polite">
-                {!myTurn ? `${name(current)} ist dran` : rolling ? '…' : 'Du bist dran: Tippe auf die Würfel'}
+                {!myTurn ? t('{name} ist dran', { name: name(current) }) : rolling ? '…' : t('Du bist dran: Tippe auf die Würfel')}
               </p>
             )}
           </div>
@@ -94,14 +95,14 @@ export default function Board({ view: live, players, you, result, sendMove, play
               <li key={id} aria-current={(!result && id === current) || undefined} className={`flex min-w-0 items-center gap-1.5 rounded-xl border-2 px-2 py-1 ${!result && id === current ? 'border-accent bg-surface' : 'border-line'} ${out ? 'opacity-50' : ''}`}>
                 <span className={`mk-token flex-none mk-p${i}`}>{i + 1}</span>
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{name(id)}</span>
-                <span className="font-display font-bold tabular-nums" title={`Vermögen: ${view.wealth[id]}`}>{out ? 'raus' : view.money[id]}</span>
+                <span className="font-display font-bold tabular-nums" title={t('Vermögen: {n}', { n: view.wealth[id]! })}>{out ? t('raus') : view.money[id]}</span>
               </li>
             );
           })}
         </ul>
         {view.log.length > 1 && (
-          <ul className="mt-2 space-y-0.5 text-sm text-muted" aria-label="Verlauf">
-            {[...view.log].reverse().slice(shown === null ? 1 : 0).map((line, i) => <li key={`${view.rolls}-${i}`}>{line}</li>)}
+          <ul className="mt-2 space-y-0.5 text-sm text-muted" aria-label={t('Verlauf')}>
+            {[...view.log].reverse().slice(shown === null ? 1 : 0).map((line, i) => <li key={`${view.rolls}-${i}`}>{tMessage(line)}</li>)}
           </ul>
         )}
       </div>
@@ -114,13 +115,13 @@ const priceOf = (field: number) => {
   return f.kind === 'shop' ? STREETS[f.street]!.price : 0;
 };
 
-function Details({ view, field, name }: { view: View; field: number; name(id: string): string }) {
+function Details({ view, field, you, name }: { view: View; field: number; you: string | null; name(id: string): string }) {
   const f = FIELDS[field]!;
   if (f.kind !== 'shop') {
     return (
       <>
-        <strong className="font-display text-lg leading-tight">{f.name}</strong>
-        <p className="text-sm leading-snug">{f.info}</p>
+        <strong className="font-display text-lg leading-tight">{t(f.name)}</strong>
+        <p className="text-sm leading-snug">{tMessage(f.info)}</p>
       </>
     );
   }
@@ -128,20 +129,20 @@ function Details({ view, field, name }: { view: View; field: number; name(id: st
   const street = STREETS[f.street]!;
   return (
     <>
-      <strong className="font-display text-lg leading-tight">{f.name}</strong>
-      <span className="rounded-full px-2.5 text-sm font-semibold text-white" style={{ background: street.color }}>{street.name}</span>
+      <strong className="font-display text-lg leading-tight">{t(f.name)}</strong>
+      <span className="rounded-full px-2.5 text-sm font-semibold text-white" style={{ background: street.color }}>{t(street.name)}</span>
       <p className="text-sm leading-snug">
         {shop ? (
           <>
-            Gehört {shop.owner && name(shop.owner) === 'Du' ? 'dir' : name(shop.owner)}
-            {shop.level > 0 && `, Stufe ${shop.level}`}
-            <br />Miete: <b>{rentOf(view, field)}</b>{ownsStreet(view, shop.owner, f.street) && ' (ganze Straße)'}
+            {shop.owner === you ? t('Gehört dir') : t('Gehört {name}', { name: name(shop.owner) })}
+            {shop.level > 0 && `, ${t('Stufe {n}', { n: shop.level })}`}
+            <br />{t('Miete:')} <b>{rentOf(view, field)}</b>{ownsStreet(view, shop.owner, f.street) && ` ${t('(ganze Straße)')}`}
           </>
         ) : (
-          <>Preis: <b>{street.price}</b></>
+          <>{t('Preis:')} <b>{street.price}</b></>
         )}
       </p>
-      <p className="text-xs text-muted short:hidden">Miete je Stufe: {LEVEL_FACTOR.map((x) => Math.round(street.price * 0.2) * x).join(', ')}<br />Ausbau: {expandCost(field)}</p>
+      <p className="text-xs text-muted short:hidden">{t('Miete je Stufe: {list}', { list: LEVEL_FACTOR.map((x) => Math.round(street.price * 0.2) * x).join(', ') })}<br />{t('Ausbau: {n}', { n: expandCost(field) })}</p>
     </>
   );
 }

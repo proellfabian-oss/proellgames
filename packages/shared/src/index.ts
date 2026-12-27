@@ -37,6 +37,7 @@ export const clientEvents = {
   'room:leave': z.object({}),
   'room:kick': z.object({ playerId: id }),
   'room:close': z.object({}),
+  'room:reset-scores': z.object({}),
   'game:select': z.object({ gameId: id }),
   'game:start': z.object({ playerIds: z.array(id).min(1).max(MAX_MEMBERS) }),
   'game:move': z.object({ move: z.unknown() }),
@@ -56,9 +57,19 @@ export type ClientPayload<E extends ClientEvent> = z.input<(typeof clientEvents)
 
 export type Ack<T = unknown> = { ok: true; data: T } | { ok: false; error: string; temporary?: boolean };
 
+/** Punkte für die Rangliste des Raums */
+export const ROOM_POINTS = { win: 3, draw: 1 };
+
+export interface ScoreView {
+  id: string;
+  name: string;
+  points: number;
+  wins: number;
+  games: number;
+}
+
 export interface MemberView extends PlayerInfo {
   online: boolean;
-  wins: number;
   bot: boolean;
 }
 
@@ -73,6 +84,8 @@ export interface RoomView {
   you: string;
   hostId: string;
   members: MemberView[];
+  /** Rangliste über alle Spiele, beste Person zuerst. Enthält nur, wer schon gespielt hat. */
+  scores: ScoreView[];
   botLevel: BotLevel;
   selectedGameId: string | null;
   game: {

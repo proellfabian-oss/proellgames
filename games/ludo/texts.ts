@@ -1,0 +1,25 @@
+import type { Texts } from '@spiele/game-sdk/i18n';
+
+export const texts: Texts = {
+  Ludo: ['Ludo', 'Ludo'],
+  'Vier Figuren einmal herum und sicher ins Ziel.': ['Take four pieces all the way round and safely home.', 'Dört piyonu bir tur döndür ve hedefe ulaştır.'],
+  'Würfle und ziehe eine deiner vier Figuren. Mit einer 6 kommt eine Figur aus dem Haus, und du darfst noch einmal würfeln.': ['Roll the dice and move one of your four pieces. A 6 brings a piece out of the house and lets you roll again.', 'Zar at ve dört piyonundan birini oynat. 6 gelirse evden bir piyon çıkar ve bir kez daha atarsın.'],
+  'Kannst du nur mit einer 6 weiter, hast du drei Versuche.': ['If only a 6 can help you, you get three tries.', 'Yalnızca 6 ile ilerleyebiliyorsan üç hakkın var.'],
+  'Landest du auf einer fremden Figur, muss sie zurück ins Haus. Auf eigene Figuren darfst du nicht ziehen.': ["If you land on another player's piece, it goes back to its house. You may not move onto your own pieces.", 'Başkasının piyonunun üstüne gelirsen o piyon evine döner. Kendi piyonlarının üstüne gidemezsin.'],
+  'Nach einer Runde geht es in die vier Zielfelder deiner Farbe. Dort darf keine Figur übersprungen werden, und die Augenzahl muss genau passen.': ['After one lap you enter the four goal spaces of your colour. No piece may be jumped over there, and the roll must fit exactly.', 'Bir turdan sonra kendi rengindeki dört hedef kareye girersin. Orada piyonların üstünden atlanamaz ve zar tam uymalıdır.'],
+  'Wer zuerst alle vier Figuren im Ziel hat, gewinnt.': ['The first player with all four pieces home wins.', 'Dört piyonunu da hedefe ilk ulaştıran kazanır.'],
+  'Ziehe zuerst eine Figur.': ['Move a piece first.', 'Önce bir piyon oynat.'],
+  'Diese Figur kann nicht ziehen.': ["This piece can't move.", 'Bu piyon oynayamaz.'],
+  'Du schickst eine Figur von {name} ins Haus.': ["You send one of {name}'s pieces back to its house.", 'Bir piyonu evine gönderdin: {name}.'],
+  '{name} schickt eine Figur von dir ins Haus.': ['{name} sends one of your pieces back to its house.', '{name} senin bir piyonunu evine gönderdi.'],
+  '{name} schickt eine Figur von {other} ins Haus.': ["{name} sends one of {other}'s pieces back to its house.", '{name} bir piyonu evine gönderdi: {other}.'],
+  'Du kannst mit der {n} nicht ziehen.': ["You can't move with a {n}.", '{n} ile oynayamıyorsun.'],
+  '{name} kann mit der {n} nicht ziehen.': ["{name} can't move with a {n}.", '{name} {n} ile oynayamıyor.'],
+  'im Haus': ['in the house', 'evde'],
+  'Feld {n} von {total}': ['space {n} of {total}', 'kare {n}/{total}'],
+  'im Ziel': ['home', 'hedefte'],
+  '{name}, Figur {n}, {where}': ['{name}, piece {n}, {where}', '{name}, piyon {n}, {where}'],
+  'Der Würfel rollt …': ['The dice is rolling …', 'Zar yuvarlanıyor …'],
+  'Tippe auf den Würfel': ['Tap the dice', 'Zara dokun'],
+  '{n} gewürfelt: Figur antippen': ['Rolled {n}: tap a piece', '{n} geldi: bir piyona dokun'],
+};

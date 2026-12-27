@@ -1,8 +1,9 @@
 import type { SoundName } from '@spiele/game-sdk';
-import { soundOn } from './prefs.ts';
+import { soundOn, soundVolume } from './prefs.ts';
 
 /** Töne: [Frequenz, Beginn, Dauer] in Hz und Sekunden. Hier anpassen. */
-const VOLUME = 0.16;
+/** Bei voller Lautstärke */
+const LOUDEST = 0.32;
 const sounds: Record<SoundName, { wave: OscillatorType; notes: [number, number, number][] }> = {
   place: { wave: 'triangle', notes: [[190, 0.28, 0.09], [120, 0.33, 0.08]] },
   dice: { wave: 'triangle', notes: [[420, 0, 0.04], [310, 0.1, 0.04], [460, 0.22, 0.04], [280, 0.36, 0.05], [350, 0.55, 0.05], [220, 0.78, 0.07]] },
@@ -32,7 +33,7 @@ export function playSound(name: SoundName) {
     const gain = audio.createGain();
     osc.type = sounds[name].wave;
     osc.frequency.value = freq;
-    gain.gain.setValueAtTime(VOLUME, start);
+    gain.gain.setValueAtTime((LOUDEST * soundVolume()) / 100, start);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
     osc.connect(gain).connect(audio.destination);
     osc.start(start);

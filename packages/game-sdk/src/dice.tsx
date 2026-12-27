@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import './dice.css';
+import { t } from './i18n.ts';
 
 const ROLL_MS = 900;
 
@@ -36,7 +37,7 @@ export function Dice({ values, count = 1, rolls, canRoll, rolling, onRoll }: Dic
 
   const shown = values ?? Array<number>(count).fill(6);
   const ok = canRoll && !shake;
-  const result = values && !rolling ? `Gewürfelt: ${values.join(' und ')}` : '';
+  const result = values && !rolling ? t('Gewürfelt: {n}', { n: values.join(t(' und ')) }) : '';
   return (
     <button
       type="button"
@@ -47,7 +48,7 @@ export function Dice({ values, count = 1, rolls, canRoll, rolling, onRoll }: Dic
       data-rolling={rolling}
       data-throw={rolls === first.current ? 0 : 1 + (rolls % 2)}
       aria-disabled={!ok}
-      aria-label={[canRoll && 'Würfeln', result].filter(Boolean).join('. ') || 'Würfel'}
+      aria-label={[canRoll && t('Würfeln'), result].filter(Boolean).join('. ') || t('Würfel')}
       onClick={() => {
         if (!ok) return;
         setShake(true);

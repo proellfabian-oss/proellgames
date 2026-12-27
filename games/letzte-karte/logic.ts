@@ -20,7 +20,7 @@ const moveSchema = z.discriminatedUnion('type', [
     type: z.literal('play'),
     card: z.int(),
     color: z.enum(COLORS).optional(),
-    /** "Letzte Karte!" angesagt */
+    /** "Uno!" angesagt */
     announce: z.boolean().optional(),
   }),
   z.object({ type: z.literal('draw') }),
@@ -118,7 +118,7 @@ const sorted = (hand: Card[]) => [...hand].sort((a, b) => colorOrder(a) - colorO
 export const letzteKarte: GameDefinition<State, Move, View> = {
   meta: {
     id: 'letzte-karte',
-    name: 'Letzte Karte',
+    name: 'Uno',
     description: 'Farbe oder Zeichen bedienen und zuerst alle Karten loswerden.',
     rules: [
       `Alle beginnen mit ${HAND_SIZE} Karten. Lege eine Karte, die in Farbe oder Zeichen zur obersten Karte passt.`,
@@ -126,7 +126,7 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
       'Aussetzen: Die nächste Person ist nicht dran. Richtungswechsel: Es geht andersherum weiter, zu zweit bist du gleich noch einmal dran.',
       '+2 und +4: Die nächste Person zieht so viele Karten und setzt aus. Weitergeben geht nicht.',
       'Farbwahl und +4 passen immer. Du bestimmst die neue Farbe.',
-      `Bevor du deine vorletzte Karte legst, tippe auf „Letzte Karte!“. Vergisst du es, ziehst du ${PENALTY} Karten.`,
+      `Bevor du deine vorletzte Karte legst, tippe auf „Uno!“. Vergisst du es, ziehst du ${PENALTY} Karten.`,
       'Wer zuerst keine Karte mehr hat, gewinnt.',
     ],
     minPlayers: 2,

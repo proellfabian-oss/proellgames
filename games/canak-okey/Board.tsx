@@ -1,4 +1,5 @@
 import type { GameBoardProps } from '@spiele/game-sdk';
+import { t } from '@spiele/game-sdk/i18n';
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import './board.css';
 import type { Move, View } from './logic.ts';
@@ -13,10 +14,10 @@ const marks: ReactNode[] = [
   <circle cx="8" cy="8" r="7" />, <path d="M8 1 15 15H1z" />, <rect x="2" y="2" width="12" height="12" />, <path d="M8 0 16 8 8 16 0 8z" />,
 ];
 
-const kindName = (kind: number) => `${colorNames[colorOf(kind)]} ${numberOf(kind)}`;
+const kindName = (kind: number) => `${t(colorNames[colorOf(kind)]!)} ${numberOf(kind)}`;
 const tileName = (tile: number, okey: number) => {
   const kind = kindOf(tile);
-  return kind === null ? `Falscher Okey, zählt als ${kindName(okey)}` : `${kindName(kind)}${kind === okey ? ', Okey' : ''}`;
+  return kind === null ? t('Falscher Okey, zählt als {tile}', { tile: kindName(okey) }) : `${kindName(kind)}${kind === okey ? ', Okey' : ''}`;
 };
 
 function Tile({ tile, okey, fresh }: { tile: number; okey: number; fresh?: boolean }) {
@@ -65,7 +66,7 @@ export default function Board({ view, players, you, result, sendMove, playSound 
   const myTurn = !result && current === you && (view.phase === 'draw' || view.phase === 'discard');
   const mayDraw = myTurn && view.phase === 'draw';
   const mayDiscard = myTurn && view.phase === 'discard';
-  const name = (id: string) => (id === you ? 'Du' : (players.find((p) => p.id === id)?.name ?? '?'));
+  const name = (id: string) => (id === you ? t('Du') : (players.find((p) => p.id === id)?.name ?? '?'));
 
   // ---- Ordnung auf dem Brett
   const columns = useColumns();
@@ -140,10 +141,10 @@ export default function Board({ view, players, you, result, sendMove, playSound 
   if (view.result) return <Reveal view={view} okey={okey} you={you} name={name} onReady={() => sendMove({ type: 'ready' })} />;
 
   const status = !myTurn
-    ? `${name(current)} ist dran`
+    ? t('{name} ist dran', { name: name(current) })
     : mayDraw
-      ? offer === undefined ? 'Zieh einen Stein vom Stapel' : 'Zieh vom Stapel oder nimm links'
-      : 'Leg einen Stein rechts ab';
+      ? t(offer === undefined ? 'Zieh einen Stein vom Stapel' : 'Zieh vom Stapel oder nimm links')
+      : t('Leg einen Stein rechts ab');
   const n = view.order.length;
   const base = Math.max(0, view.order.indexOf(you ?? ''));
   const around = view.order.map((_, i) => view.order[(base + i) % n]!);
@@ -156,7 +157,7 @@ export default function Board({ view, players, you, result, sendMove, playSound 
           return (
             <div key={id} className="ok-seat" data-at={at} style={{ gridArea: at }} aria-current={(!result && id === current) || undefined}>
               <b>{name(id)}</b>
-              <span className="whitespace-nowrap">{view.points[id]} Punkte{view.shownBy === id && <span title="Hat die Gösterge gezeigt"> ★</span>}</span>
+              <span className="whitespace-nowrap">{t('{n} Punkte', { n: view.points[id]! })}{view.shownBy === id && <span title={t('Hat die Gösterge gezeigt')}> ★</span>}</span>
             </div>
           );
         })}
@@ -170,36 +171,36 @@ export default function Board({ view, players, you, result, sendMove, playSound 
           if (hand && id === you) {
             const ok = mayDiscard && selected !== null && selected !== view.taken;
             return (
-              <button key={id} type="button" {...look} data-drop="discard" data-mine data-ok={mayDiscard && (drag?.source.from === 'rack' || ok)} data-over={drag?.over === 'discard'} aria-disabled={!ok} aria-label={selected === null ? 'Deine Ablage. Wähle zuerst einen Stein.' : `${tileName(selected, okey)} ablegen`} onClick={() => ok && discard(selected)}>
+              <button key={id} type="button" {...look} data-drop="discard" data-mine data-ok={mayDiscard && (drag?.source.from === 'rack' || ok)} data-over={drag?.over === 'discard'} aria-disabled={!ok} aria-label={selected === null ? t('Deine Ablage. Wähle zuerst einen Stein.') : t('{tile} ablegen', { tile: tileName(selected, okey) })} onClick={() => ok && discard(selected)}>
                 {content}
-                <span>{mayDiscard ? 'Ablegen' : 'Ablage'}</span>
+                <span>{t(mayDiscard ? 'Ablegen' : 'Ablage')}</span>
               </button>
             );
           }
           if (hand && id === view.previous && myTurn && top !== undefined) {
             return (
-              <button key={id} type="button" {...look} data-drag={mayDraw || undefined} data-ok={mayDraw} aria-disabled={!mayDraw} aria-label={`${tileName(top, okey)} von ${name(id)} nehmen`} onPointerDown={(e) => mayDraw && start(e, { from: 'offer', tile: top })} onClick={() => draw('discard')}>
+              <button key={id} type="button" {...look} data-drag={mayDraw || undefined} data-ok={mayDraw} aria-disabled={!mayDraw} aria-label={t('{tile} von {name} nehmen', { tile: tileName(top, okey), name: name(id) })} onPointerDown={(e) => mayDraw && start(e, { from: 'offer', tile: top })} onClick={() => draw('discard')}>
                 {content}
-                <span>{mayDraw ? 'Nehmen' : ' '}</span>
+                <span>{mayDraw ? t('Nehmen') : ' '}</span>
               </button>
             );
           }
-          return <div key={id} {...look} role="img" aria-label={`Ablage von ${name(id)}: ${top === undefined ? 'leer' : tileName(top, okey)}`}>{content}</div>;
+          return <div key={id} {...look} role="img" aria-label={t('Ablage von {name}: {tile}', { name: name(id), tile: top === undefined ? t('leer') : tileName(top, okey) })}>{content}</div>;
         })}
 
         <div className="ok-mid" style={{ gridArea: 'mid' }} data-drop="finish" data-ok={drag?.source.from === 'rack' && mayDiscard} data-over={drag?.over === 'finish'}>
           <div className="ok-center">
-            <button type="button" className="ok-pile ok-stock" data-drag={mayDraw || undefined} data-ok={mayDraw} aria-disabled={!mayDraw} aria-label={`Vom Stapel ziehen, noch ${view.stock} Steine`} onPointerDown={(e) => mayDraw && start(e, { from: 'stock', tile: null })} onClick={() => draw('stock')}>
+            <button type="button" className="ok-pile ok-stock" data-drag={mayDraw || undefined} data-ok={mayDraw} aria-disabled={!mayDraw} aria-label={t('Vom Stapel ziehen, noch {n} Steine', { n: view.stock })} onPointerDown={(e) => mayDraw && start(e, { from: 'stock', tile: null })} onClick={() => draw('stock')}>
               <span className="ok-tile ok-back">{view.stock}</span>
             </button>
-            <span role="img" aria-label={`Gösterge ${tileName(view.indicator, okey)}. Okey ist ${kindName(okey)}`}><Tile tile={view.indicator} okey={okey} /></span>
+            <span role="img" aria-label={t('Gösterge {tile}. Okey ist {okey}', { tile: tileName(view.indicator, okey), okey: kindName(okey) })}><Tile tile={view.indicator} okey={okey} /></span>
           </div>
           {drag?.source.from === 'rack' && mayDiscard ? (
-            <strong>Zum Beenden hierher</strong>
+            <strong>{t('Zum Beenden hierher')}</strong>
           ) : (
             <>
               <span>Okey: <b className="whitespace-nowrap">{kindName(okey)}</b><span className="opacity-80 short:block"> · {view.round}/{view.handsTotal}</span></span>
-              <span className="ok-pot" role="img" aria-label={`Im Çanak: ${view.pot} Punkte`}><Bowl />{view.pot}</span>
+              <span className="ok-pot" role="img" aria-label={t('Im Çanak: {n} Punkte', { n: view.pot })}><Bowl />{view.pot}</span>
             </>
           )}
         </div>
@@ -208,40 +209,40 @@ export default function Board({ view, players, you, result, sendMove, playSound 
       {hand && (
         <div className="ok-bottom">
           <div className="ok-bar">
-            <button type="button" className="btn" aria-label="Nach Gruppen ordnen" onClick={() => setRack(sorted('melds'))}>Gruppen</button>
+            <button type="button" className="btn" aria-label={t('Nach Gruppen ordnen')} onClick={() => setRack(sorted('melds'))}>{t('Gruppen')}</button>
             {win ? (
-              <button type="button" className="btn btn-primary" aria-label={`Beenden mit ${tileName(win.tile, okey)}`} onClick={() => sendMove({ type: 'finish', tile: win.tile })}>
-                Beenden (−{penalty(win.features)}{win.features.length > 0 && ' + Çanak'})
+              <button type="button" className="btn btn-primary" aria-label={t('Beenden mit {tile}', { tile: tileName(win.tile, okey) })} onClick={() => sendMove({ type: 'finish', tile: win.tile })}>
+                {t(win.features.length > 0 ? 'Beenden (−{n} + Çanak)' : 'Beenden (−{n})', { n: penalty(win.features) })}
               </button>
             ) : view.canShow ? (
-              <button type="button" className="btn btn-primary" onClick={() => sendMove({ type: 'show' })}>Gösterge zeigen</button>
+              <button type="button" className="btn btn-primary" onClick={() => sendMove({ type: 'show' })}>{t('Gösterge zeigen')}</button>
             ) : (
               <p aria-live="polite">{status}</p>
             )}
-            <button type="button" className="btn" aria-label="Nach Paaren ordnen" onClick={() => setRack(sorted('pairs'))}>Paare</button>
+            <button type="button" className="btn" aria-label={t('Nach Paaren ordnen')} onClick={() => setRack(sorted('pairs'))}>{t('Paare')}</button>
           </div>
-          <div className="ok-rack" data-drop="rack" role="group" aria-label="Dein Steinbrett">
+          <div className="ok-rack" data-drop="rack" role="group" aria-label={t('Dein Steinbrett')}>
             {Array.from({ length: ROWS }, (_, row) => (
               <div key={row} className="ok-row" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-                {rack.slice(row * columns, (row + 1) * columns).map((t, column) => {
+                {rack.slice(row * columns, (row + 1) * columns).map((tile, column) => {
                   const slot = row * columns + column;
                   const drop = { 'data-drop': `slot${slot}`, 'data-over': drag?.over === `slot${slot}` };
-                  if (t === null && selected === null) return <span key={slot} className="ok-slot" {...drop} />;
+                  if (tile === null && selected === null) return <span key={slot} className="ok-slot" {...drop} />;
                   return (
                     <button
                       key={slot}
                       type="button"
                       className="ok-slot board-cell"
                       {...drop}
-                      data-drag={t !== null || undefined}
-                      data-lifted={t !== null && drag?.source.tile === t && drag.source.from === 'rack'}
-                      data-new={t !== null && t === view.drawn && myTurn}
-                      aria-pressed={t !== null && t === selected}
-                      aria-label={t === null ? `Freier Platz ${slot + 1}` : tileName(t, okey)}
-                      onPointerDown={(e) => t !== null && start(e, { from: 'rack', tile: t })}
+                      data-drag={tile !== null || undefined}
+                      data-lifted={tile !== null && drag?.source.tile === tile && drag.source.from === 'rack'}
+                      data-new={tile !== null && tile === view.drawn && myTurn}
+                      aria-pressed={tile !== null && tile === selected}
+                      aria-label={tile === null ? t('Freier Platz {n}', { n: slot + 1 }) : tileName(tile, okey)}
+                      onPointerDown={(e) => tile !== null && start(e, { from: 'rack', tile })}
                       onClick={() => tap(slot)}
                     >
-                      {t !== null && <Tile tile={t} okey={okey} />}
+                      {tile !== null && <Tile tile={tile} okey={okey} />}
                     </button>
                   );
                 })}
@@ -269,30 +270,30 @@ function Reveal({ view, okey, you, name, onReady }: { view: View; okey: number; 
   return (
     <div className="ok">
       <div className="rounded-2xl border border-line bg-surface p-4 text-center">
-        <p className="text-sm text-muted">Partie {view.round} von {view.handsTotal}</p>
-        <h3 className="text-xl">{r.by === null ? 'Der Stapel ist leer' : `${name(r.by)} ${r.by === you ? 'beendest' : 'beendet'} die Partie`}</h3>
+        <p className="text-sm text-muted">{t('Partie {n} von {total}', { n: view.round, total: view.handsTotal })}</p>
+        <h3 className="text-xl">{r.by === null ? t('Der Stapel ist leer') : t(r.by === you ? 'Du beendest die Partie' : '{name} beendet die Partie', { name: name(r.by) })}</h3>
         {r.by === null ? (
-          <p className="mt-1">Niemand gewinnt. Der Çanak bleibt stehen.</p>
+          <p className="mt-1">{t('Niemand gewinnt. Der Çanak bleibt stehen.')}</p>
         ) : (
           <>
             <p className="mt-1">
-              {r.features.length > 0 && <strong>{r.features.map((f) => featureNames[f]).join(' + ')}: </strong>}
-              Alle anderen verlieren {r.loss} Punkte.
+              {r.features.length > 0 && <strong>{r.features.map((f) => t(featureNames[f])).join(' + ')}: </strong>}
+              {t('Alle anderen verlieren {n} Punkte.', { n: r.loss })}
             </p>
-            <p className="mb-3 font-semibold">{r.pot > 0 ? `Dazu ${r.pot} ${r.pot === 1 ? 'Punkt' : 'Punkte'} aus dem Çanak!` : 'Der Çanak bleibt stehen.'}</p>
+            <p className="mb-3 font-semibold">{r.pot > 0 ? t(r.pot === 1 ? 'Dazu {n} Punkt aus dem Çanak!' : 'Dazu {n} Punkte aus dem Çanak!', { n: r.pot }) : t('Der Çanak bleibt stehen.')}</p>
             <div className="ok-groups">
-              {r.groups.map((g, i) => <span key={i} className="flex gap-0.5">{g.map((t) => <span key={t} role="img" aria-label={tileName(t, okey)}><Tile tile={t} okey={okey} /></span>)}</span>)}
+              {r.groups.map((g, i) => <span key={i} className="flex gap-0.5">{g.map((tile) => <span key={tile} role="img" aria-label={tileName(tile, okey)}><Tile tile={tile} okey={okey} /></span>)}</span>)}
             </div>
           </>
         )}
         <ul className="mx-auto mt-4 max-w-xs">
           {[...view.order].sort((a, b) => view.points[b]! - view.points[a]!).map((id) => (
-            <li key={id} className="flex justify-between border-t border-line py-1.5"><span>{name(id)}</span><b>{view.points[id]} Punkte</b></li>
+            <li key={id} className="flex justify-between border-t border-line py-1.5"><span>{name(id)}</span><b>{t('{n} Punkte', { n: view.points[id]! })}</b></li>
           ))}
         </ul>
         {view.phase === 'reveal' && view.hand && (
           <button type="button" className="btn btn-primary mt-3 w-full max-w-sm text-lg" disabled={ready} onClick={onReady}>
-            {ready ? `Warten auf ${waiting.map(name).join(', ')}` : 'Nächste Partie'}
+            {ready ? t('Warten auf {names}', { names: waiting.map(name).join(', ') }) : t('Nächste Partie')}
           </button>
         )}
       </div>

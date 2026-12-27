@@ -27,6 +27,9 @@ const words: Record<string, string> = {
   Z: 'Zwickau|Zypern|Zschopau|Zoe|Zebra|Zimmermann',
 };
 
+const ORDER = ['Stadt', 'Land', 'Fluss', 'Name', 'Tier', 'Beruf'];
+export const botWords = (category: string) => Object.values(words).map((line) => line.split('|')[ORDER.indexOf(category)]!);
+
 /** Ein Teil bleibt leer, damit Bots schlagbar sind. Mindestens die erste Antwort steht immer da. */
 export const botAnswers = (letter: string, random: () => number, level: BotLevel) =>
   words[letter]!.split('|').map((word, i) => (i === 0 || random() < { leicht: 0.4, mittel: 0.7, schwer: 0.95 }[level] ? word : ''));

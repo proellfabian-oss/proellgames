@@ -1,4 +1,5 @@
 import type { GameBoardProps } from '@spiele/game-sdk';
+import { t } from '@spiele/game-sdk/i18n';
 import type { Move, View } from './logic.ts';
 
 export default function Board({ view, players, you, result, sendMove }: GameBoardProps<View, Move>) {
@@ -7,7 +8,7 @@ export default function Board({ view, players, you, result, sendMove }: GameBoar
   return (
     <div className="mx-auto max-w-md">
       <p className="mb-4 text-center">
-        {myTurn ? 'Du bist dran.' : `${players.find((p) => p.id === current)?.name} ist dran.`}
+        {myTurn ? t('Du bist dran.') : t('{name} ist dran.', { name: players.find((p) => p.id === current)?.name ?? '?' })}
       </p>
       <div className="grid grid-cols-5 gap-2">
         {Array.from({ length: 10 }, (_, i) => i + 1).map((guess) => (

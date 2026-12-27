@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { type BotLevel, CODE_ALPHABET, CODE_LENGTH, MAX_MEMBERS, type RoomView } from '@spiele/shared';
+import { type BotLevel, CODE_ALPHABET, CODE_LENGTH, MAX_MEMBERS, ROOM_POINTS, type RoomView, type ScoreView } from '@spiele/shared';
 import type { Engine, RunningGame } from '../engine/engine.ts';
 import { UserError } from '../errors.ts';
 import type { Session } from '../sessions/sessions.ts';
@@ -32,8 +32,8 @@ export interface Room {
   botLevel: BotLevel;
   selectedGameId: string | null;
   game: RunningGame | null;
-  /** Siege im aktuell gewählten Spiel. */
-  wins: Record<string, number>;
+  /** Rangliste über alle Spiele des Raums, nach Personen-ID. */
+  scores: Record<string, Omit<ScoreView, 'id'>>;
   lastActivity: number;
 }
 
@@ -66,6 +66,7 @@ export class Rooms {
     for (const room of await this.store.loadAll()) {
       for (const m of room.members) if (!m.bot) m.offlineSince ??= Date.now();
       room.botLevel ??= 'mittel'; // Räume von vor Einführung der Stufen
+      room.scores ??= {}; // … und der Rangliste
       // Ein inzwischen entferntes Spiel darf den Raum nicht unbrauchbar machen.
       if (room.game && !known.has(room.game.gameId)) room.game = null;
       this.gameView(room, ''); // beendet Spielstände, die das Modul nach einem Update nicht mehr versteht
@@ -91,7 +92,7 @@ export class Rooms {
       botLevel: 'mittel',
       selectedGameId: this.engine.list()[0]?.id ?? null,
       game: null,
-      wins: {},
+      scores: {},
       lastActivity: Date.now(),
     };
     this.rooms.set(room.id, room);
@@ -113,6 +114,12 @@ export class Rooms {
     this.assertHost(room, hostId);
     this.assertLobby(room);
     room.botLevel = level;
+    this.commit(room);
+  }
+
+  resetScores(room: Room, hostId: string): void {
+    this.assertHost(room, hostId);
+    room.scores = {};
     this.commit(room);
   }
 
@@ -175,7 +182,6 @@ export class Rooms {
     this.assertHost(room, hostId);
     this.assertLobby(room);
     this.engine.get(gameId);
-    if (room.selectedGameId !== gameId) room.wins = {};
     room.selectedGameId = gameId;
     this.commit(room);
   }
@@ -191,7 +197,7 @@ export class Rooms {
       throw new UserError('Bei diesem Spiel können keine Bots mitspielen.');
     }
     if (players.some((m) => m.offlineSince !== null)) throw new UserError('Alle Mitspieler müssen online sein.');
-    this.setGame(room, this.engine.start(room.selectedGameId, players.map(({ id, name }) => ({ id, name }))));
+    this.setGame(room, this.engine.start(room.selectedGameId, players.map(({ id, name, bot }) => (bot ? { id, name, bot } : { id, name }))));
   }
 
   move(room: Room, playerId: string, move: unknown): void {
@@ -245,9 +251,11 @@ export class Rooms {
         id: m.id,
         name: m.name,
         online: m.offlineSince === null,
-        wins: room.wins[m.id] ?? 0,
         bot: !!m.bot,
       })),
+      scores: Object.entries(room.scores)
+        .map(([id, s]) => ({ ...s, id, name: room.members.find((m) => m.id === id)?.name ?? s.name }))
+        .sort((a, b) => b.points - a.points || b.wins - a.wins || a.games - b.games),
       botLevel: room.botLevel,
       selectedGameId: room.selectedGameId,
       game: room.game && {
@@ -268,8 +276,9 @@ export class Rooms {
   }
 
   private remove(room: Room, playerId: string, reason: string): void {
+    // Wer schon Punkte hat, bleibt in der Rangliste und findet sie beim Wiederkommen vor.
+    if (room.members.find((m) => m.id === playerId)?.bot || !room.scores[playerId]?.points) delete room.scores[playerId];
     room.members = room.members.filter((m) => m.id !== playerId);
-    delete room.wins[playerId];
     this.events.removed(room, [playerId], reason);
     if (room.members.every((m) => m.bot)) return this.destroy(room, reason);
     if (room.hostId === playerId) {
@@ -309,8 +318,18 @@ export class Rooms {
 
   private setGame(room: Room, game: RunningGame | null): void {
     if (game?.result && !(room.game?.result && room.game.round === game.round)) {
-      for (const id of game.result.winners) {
-        if (room.members.some((m) => m.id === id)) room.wins[id] = (room.wins[id] ?? 0) + 1;
+      const { winners } = game.result;
+      for (const { id } of game.players) {
+        const member = room.members.find((m) => m.id === id);
+        if (!member) continue;
+        const won = winners.includes(id);
+        const old = room.scores[id] ?? { points: 0, wins: 0, games: 0 };
+        room.scores[id] = {
+          name: member.name,
+          points: old.points + (won ? ROOM_POINTS.win : winners.length === 0 ? ROOM_POINTS.draw : 0),
+          wins: old.wins + (won ? 1 : 0),
+          games: old.games + 1,
+        };
       }
     }
     room.game = game;

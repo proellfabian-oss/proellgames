@@ -190,7 +190,7 @@ function land(state: State, id: string, ctx: GameContext) {
 export const meinKiez: GameDefinition<State, Move, View> = {
   meta: {
     id: 'mein-kiez',
-    name: 'Mein Kiez',
+    name: 'Monopoly',
     description: 'Läden kaufen, ausbauen und Miete kassieren.',
     rules: [
       `Alle starten mit ${START_MONEY} Talern. Würfle und zieh mit zwei Würfeln durch das Viertel. Am Straßenfest gibt es jedes Mal ${LAP_BONUS} Taler.`,
