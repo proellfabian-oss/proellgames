@@ -1,0 +1,19 @@
+.dice { display: inline-flex; gap: calc(var(--die) * 0.4); padding: calc(var(--die) * 0.22); border-radius: 1rem; --die: 3.2rem; }
+.dice[data-ok='true'] { cursor: pointer; }
+.dice[data-ok='true'] .die-cube > i { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0.5rem rgb(0 0 0 / 0.18); }
+.die { width: var(--die); height: var(--die); perspective: calc(var(--die) * 5); }
+.die-throw { display: block; width: 100%; height: 100%; transform-style: preserve-3d; }
+.die-cube { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform var(--roll) cubic-bezier(0.2, 0.75, 0.3, 1); }
+.die-cube > i {
+  position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 13%;
+  border-radius: 18%; background: #fffdf7; box-shadow: inset 0 0 0 1px #aab4b0, inset 0 0 0.5rem rgb(0 0 0 / 0.18); backface-visibility: hidden;
+}
+.die-cube b { margin: 11%; border-radius: 50%; }
+.die-cube b[data-on='true'] { background: #17211e; }
+/* Zwei gleiche Animationen im Wechsel, damit auch jeder weitere Wurf neu hüpft. */
+.dice[data-throw='1'] .die-throw { animation: die-a var(--roll) ease-out; }
+.dice[data-throw='2'] .die-throw { animation: die-b var(--roll) ease-out; }
+.dice[data-shake='true'] .die-throw { animation: die-shake 140ms linear infinite; }
+@keyframes die-a { 30% { transform: translateY(-45%) scale(1.12); } 62% { transform: none; } 78% { transform: translateY(-12%); } }
+@keyframes die-b { 30% { transform: translateY(-45%) scale(1.12); } 62% { transform: none; } 78% { transform: translateY(-12%); } }
+@keyframes die-shake { 25% { transform: rotate(-9deg) translateX(-4%); } 75% { transform: rotate(9deg) translateX(4%); } }

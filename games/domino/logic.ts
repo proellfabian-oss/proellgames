@@ -1,0 +1,193 @@
+import type { GameDefinition } from '@spiele/game-sdk';
+import { z } from 'zod';
+
+const MAX_PIPS = 6;
+
+export interface Tile {
+  id: number;
+  a: number;
+  b: number;
+}
+const side = z.enum(['left', 'right']);
+export type Side = z.infer<typeof side>;
+const moveSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('play'), tile: z.int(), side }),
+  z.object({ type: z.literal('draw') }),
+  z.object({ type: z.literal('pass') }),
+]);
+export type Move = z.infer<typeof moveSchema>;
+
+export interface State {
+  order: string[];
+  hands: Record<string, Tile[]>;
+  stock: Tile[];
+  /** Von links nach rechts, so gedreht, dass die Seiten zusammenpassen */
+  line: Tile[];
+  turn: number;
+  passes: number;
+  last: { by: string; action: 'play' | 'draw' | 'pass' | 'open'; tile?: number } | null;
+  /** null = läuft */
+  winners: string[] | null;
+}
+export interface View extends Omit<State, 'hands' | 'stock' | 'winners' | 'passes'> {
+  hand: Tile[] | null;
+  counts: Record<string, number>;
+  stock: number;
+  /** Augen auf der Hand, erst nach Spielende */
+  pips: Record<string, number> | null;
+}
+
+export const ends = (line: Tile[]) => ({ left: line[0]!.a, right: line.at(-1)!.b });
+export function sides(tile: Tile, line: Tile[]): Side[] {
+  const { left, right } = ends(line);
+  return (['left', 'right'] as const).filter((s) => [tile.a, tile.b].includes(s === 'left' ? left : right));
+}
+const sum = (tiles: Tile[]) => tiles.reduce((n, t) => n + t.a + t.b, 0);
+const canPlay = (state: State, id: string) => state.hands[id]!.some((t) => sides(t, state.line).length > 0);
+
+function advance(state: State) {
+  state.turn = (state.turn + 1) % state.order.length;
+}
+function finishBlocked(state: State) {
+  const low = Math.min(...state.order.map((id) => sum(state.hands[id]!)));
+  state.winners = state.order.filter((id) => sum(state.hands[id]!) === low);
+}
+
+export const domino: GameDefinition<State, Move, View> = {
+  meta: {
+    id: 'domino',
+    name: 'Domino',
+    description: 'Passende Steine anlegen und die Hand leeren.',
+    rules: [
+      'Zu zweit bekommt jede Person 7 Steine, zu dritt oder viert 5. Der höchste Doppelstein eröffnet automatisch.',
+      'Lege reihum einen Stein an ein Ende der Kette. Die Augenzahlen müssen übereinstimmen.',
+      'Passt keiner, ziehst du, bis einer passt. Ist der Vorrat leer, setzt du aus.',
+      'Wer zuerst alle Steine gelegt hat, gewinnt.',
+      'Kann niemand mehr legen, gewinnt, wer die wenigsten Augen auf der Hand hat.',
+    ],
+    minPlayers: 2,
+    maxPlayers: 4,
+  },
+  moveSchema,
+
+  setup({ players, random }) {
+    const tiles: Tile[] = [];
+    for (let a = 0; a <= MAX_PIPS; a++) for (let b = a; b <= MAX_PIPS; b++) tiles.push({ id: tiles.length, a, b });
+    for (let i = tiles.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [tiles[i], tiles[j]] = [tiles[j]!, tiles[i]!];
+    }
+    const hands = Object.fromEntries(players.map((p) => [p.id, tiles.splice(0, players.length === 2 ? 7 : 5)]));
+    // Doppelsteine zählen vor allen anderen, danach die Augensumme.
+    const rank = (t: Tile) => (t.a === t.b ? 100 : 0) + t.a + t.b;
+    const all = players.flatMap((p) => hands[p.id]!.map((tile) => ({ id: p.id, tile })));
+    const opening = all.reduce((x, y) => (rank(y.tile) > rank(x.tile) ? y : x));
+    hands[opening.id] = hands[opening.id]!.filter((t) => t.id !== opening.tile.id);
+    const order = players.map((p) => p.id);
+    return {
+      order,
+      hands,
+      stock: tiles,
+      line: [opening.tile],
+      turn: (order.indexOf(opening.id) + 1) % order.length,
+      passes: 0,
+      last: { by: opening.id, action: 'open', tile: opening.tile.id },
+      winners: null,
+    };
+  },
+
+  applyMove(state, move, playerId) {
+    if (state.order[state.turn] !== playerId) return { ok: false, error: 'Du bist gerade nicht am Zug.' };
+    const hand = state.hands[playerId]!;
+
+    if (move.type === 'play') {
+      const index = hand.findIndex((t) => t.id === move.tile);
+      const tile = hand[index];
+      if (!tile) return { ok: false, error: 'Diesen Stein hast du nicht.' };
+      if (!sides(tile, state.line).includes(move.side)) return { ok: false, error: 'Der Stein passt hier nicht.' };
+      const { left, right } = ends(state.line);
+      const flipped = { ...tile, a: tile.b, b: tile.a };
+      if (move.side === 'left') state.line.unshift(tile.b === left ? tile : flipped);
+      else state.line.push(tile.a === right ? tile : flipped);
+      hand.splice(index, 1);
+      state.passes = 0;
+      state.last = { by: playerId, action: 'play', tile: tile.id };
+      if (hand.length === 0) state.winners = [playerId];
+      else advance(state);
+      return { ok: true, state };
+    }
+
+    if (canPlay(state, playerId)) return { ok: false, error: 'Du hast einen passenden Stein.' };
+    if (move.type === 'draw') {
+      const tile = state.stock.pop();
+      if (!tile) return { ok: false, error: 'Der Vorrat ist leer.' };
+      hand.push(tile);
+      state.last = { by: playerId, action: 'draw' };
+      return { ok: true, state };
+    }
+    if (state.stock.length > 0) return { ok: false, error: 'Zieh zuerst einen Stein.' };
+    state.last = { by: playerId, action: 'pass' };
+    if (++state.passes >= state.order.length) finishBlocked(state);
+    else advance(state);
+    return { ok: true, state };
+  },
+
+  viewFor: (state, playerId) => ({
+    order: state.order,
+    line: state.line,
+    turn: state.turn,
+    last: state.last,
+    stock: state.stock.length,
+    hand: (playerId && state.hands[playerId]) || null,
+    counts: Object.fromEntries(state.order.map((id) => [id, state.hands[id]!.length])),
+    pips: state.winners && Object.fromEntries(state.order.map((id) => [id, sum(state.hands[id]!)])),
+  }),
+
+  getResult: (state) => state.winners && { winners: state.winners },
+
+  bot(view, playerId, { random, level }) {
+    if (view.order[view.turn] !== playerId || !view.hand) return null;
+    const options = view.hand.filter((t) => sides(t, view.line).length > 0);
+    if (options.length === 0) return { type: view.stock > 0 ? 'draw' : 'pass' };
+    if (level === 'leicht') {
+      const tile = options[Math.floor(random() * options.length)]!;
+      return { type: 'play', tile: tile.id, side: sides(tile, view.line)[0]! };
+    }
+    if (level === 'schwer') {
+      // Enden bevorzugen, die zur eigenen Hand passen und bei anderen selten sind
+      const visible = [...view.hand, ...view.line];
+      let best: { move: Move; value: number } | null = null;
+      for (const tile of options) {
+        for (const side of sides(tile, view.line)) {
+          const { left, right } = ends(view.line);
+          const at = side === 'left' ? left : right;
+          const open = [tile.a === at ? tile.b : tile.a, side === 'left' ? right : left];
+          const others = view.hand.filter((t) => t.id !== tile.id);
+          const own = others.filter((t) => open.includes(t.a) || open.includes(t.b)).length;
+          const unseen = [...new Set(open)].reduce((n, pip) => n + MAX_PIPS + 1 - visible.filter((t) => t.a === pip || t.b === pip).length, 0);
+          const value = own * 3 - unseen * 1.5 + (tile.a + tile.b) * 0.4 + (tile.a === tile.b ? 3 : 0) + random() * 0.5;
+          if (!best || value > best.value) best = { move: { type: 'play', tile: tile.id, side }, value };
+        }
+      }
+      return best!.move;
+    }
+    // Schwere Steine und Doppelsteine zuerst loswerden
+    const worth = (t: Tile) => t.a + t.b + (t.a === t.b ? 3 : 0) + random() * 3;
+    const tile = options.reduce((x, y) => (worth(y) > worth(x) ? y : x));
+    const fits = sides(tile, view.line);
+    return { type: 'play', tile: tile.id, side: fits[Math.floor(random() * fits.length)]! };
+  },
+
+  onPlayerLeft(state, playerId) {
+    const index = state.order.indexOf(playerId);
+    if (index < 0) return state;
+    state.order.splice(index, 1);
+    state.stock.unshift(...state.hands[playerId]!);
+    delete state.hands[playerId];
+    state.passes = 0;
+    if (index < state.turn) state.turn--;
+    state.turn %= state.order.length;
+    if (state.order.length === 1) state.winners = [...state.order];
+    return state;
+  },
+};

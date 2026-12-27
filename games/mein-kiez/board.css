@@ -1,0 +1,17 @@
+.mk-board { display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); gap: 2px; width: min(100%, 40rem, 100dvh - 17rem); min-width: min(100%, 18rem); aspect-ratio: 1; margin-inline: auto; }
+.mk-field { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; border-radius: 0.35rem; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.mk-field[data-open='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
+.mk-icon { font-size: clamp(0.95rem, 4.6vmin, 1.9rem); line-height: 1; }
+.mk-street { position: absolute; inset: 0 0 auto; height: 16%; }
+.mk-owner { position: absolute; inset: auto 0 0; height: 20%; display: flex; align-items: center; justify-content: center; gap: 2px; background: var(--mk); }
+.mk-owner > i { width: 4px; height: 4px; border-radius: 50%; background: #fff; }
+.mk-tokens { position: absolute; inset: 16% 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; pointer-events: none; }
+.mk-token { display: grid; place-items: center; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--mk); border: 2px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.6); color: #fff; font-size: 0.65rem; font-weight: 800; line-height: 1; }
+.mk-tokens[data-many='true'] .mk-token { width: 0.8rem; height: 0.8rem; border-width: 1px; font-size: 0.55rem; }
+.mk-center { grid-area: 2 / 2 / 8 / 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.5rem; text-align: center; min-width: 0; overflow: hidden; }
+.mk-center .dice { --die: 2.8rem; flex: none; }
+.mk-p0 { --mk: #b3421f; } .mk-p1 { --mk: #1f6fa8; } .mk-p2 { --mk: #2c7844; } .mk-p3 { --mk: #7d4a9c; } .mk-p4 { --mk: #8a6410; } .mk-p5 { --mk: #44504c; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .mk { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1rem; align-items: start; }
+  .mk-board { width: calc(100dvh - 4rem); min-width: 0; margin: 0; }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "@spiele/games",
+  "private": true,
+  "type": "module",
+  "exports": { "./registry": "./registry.ts", "./registry.client": "./registry.client.ts" },
+  "dependencies": { "@spiele/game-sdk": "workspace:*", "react": "^19.0.0", "zod": "^4.0.0" }
+}

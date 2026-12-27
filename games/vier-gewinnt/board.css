@@ -1,0 +1,49 @@
+/* Das Brett nutzt den Platz des Geräts: erst die Breite, dann die Höhe als Grenze. */
+.vg { --vg-blue: #24466b; --vg-a: #e9b63c; --vg-b: #d9533f; }
+.vg { width: min(100%, 42rem, (100dvh - 20rem) * 7 / 6); min-width: min(100%, 16rem); margin-inline: auto; }
+.vg-players { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.75rem; }
+.vg-status { margin-top: 1.25rem; }
+.vg-status:empty { display: none; }
+/* Handy quer: Namen und Hinweis neben das Brett, damit es die volle Höhe bekommt. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .vg { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 13rem); grid-template-rows: auto 1fr; column-gap: 1rem; }
+  .vg-players { grid-column: 2; grid-row: 1; grid-template-columns: 1fr; margin: 0; }
+  .vg-status { grid-column: 2; grid-row: 2; margin-top: 0.75rem; }
+  .vg-board { grid-column: 1; grid-row: 1 / 3; justify-self: center; align-self: start; width: min(100%, (100dvh - 5.75rem) * 7 / 6); }
+}
+
+.vg-board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 0.4rem solid var(--vg-blue);
+  box-shadow: 0 0.5rem 0 #16304c;
+  touch-action: manipulation;
+}
+.vg-col { display: block; padding: 0; background: none; border: 0; cursor: default; overflow: hidden; }
+.vg-col[data-open='true'] { cursor: pointer; }
+.vg-col:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.vg-cell { position: relative; display: block; aspect-ratio: 1; }
+/* Das Brett liegt über den Steinen und hat Löcher, durch die man sie fallen sieht. */
+.vg-cell::after {
+  content: '';
+  position: absolute;
+  inset: -0.5px;
+  z-index: 2;
+  background: radial-gradient(circle closest-side, transparent 79%, #16304c 80%, #16304c 85%, var(--vg-blue) 86%);
+}
+.vg-disc { position: absolute; inset: 7%; border-radius: 50%; }
+.vg-disc::before { content: ''; position: absolute; inset: 22%; border-radius: 50%; }
+.vg-0 { background: var(--vg-a); }
+.vg-0::before { border: 0.18rem solid #b98717; }
+.vg-1 { background: var(--vg-b); }
+.vg-1::before { inset: 36%; background: #9e3021; }
+.vg-ghost { opacity: 0; }
+.vg-dim { opacity: 0.35; }
+.vg-fall { animation: vg-fall calc(120ms + var(--rows) * 55ms) cubic-bezier(0.5, 0, 0.9, 0.7); }
+.vg-chip { position: relative; inset: auto; display: inline-block; width: 1.5rem; height: 1.5rem; flex: none; }
+.vg-chip::before { border-width: 2px; }
+@keyframes vg-fall { from { transform: translateY(calc(var(--rows) * -117%)); } }
+@media (hover: hover) { .vg-col[data-open='true']:hover .vg-ghost { opacity: 0.4; } }
+.vg-col[data-open='true']:focus-visible .vg-ghost { opacity: 0.4; }

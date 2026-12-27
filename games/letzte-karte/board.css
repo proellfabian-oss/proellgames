@@ -1,0 +1,38 @@
+.lk { --lk-w: 3.7rem; max-width: 46rem; margin-inline: auto; }
+.lk-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+.lk-table { display: flex; align-items: center; justify-content: center; gap: 1.25rem; min-height: 8.6rem; margin-block: 0.35rem; }
+.lk-hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+
+.lk-card {
+  position: relative; flex: none; display: grid; place-items: center;
+  width: var(--lk-w); aspect-ratio: 5 / 7.4; border-radius: 0.55rem;
+  border: 3px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  color: #fff; font-family: var(--font-display); font-weight: 800; font-size: calc(var(--lk-w) * 0.52); line-height: 1;
+}
+.lk-big { --lk-w: 4.5rem; }
+.lk-orange { background: #b95412; }
+.lk-blau { background: #2766a6; }
+.lk-gruen { background: #2c7844; }
+.lk-violett { background: #7d4a9c; }
+.lk-wild { background: conic-gradient(#b95412 25%, #2766a6 0 50%, #2c7844 0 75%, #7d4a9c 0); }
+.lk-wild > span, .lk-wild > svg { filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.9)); }
+.lk-back { background: repeating-linear-gradient(45deg, #33443f 0 6px, #3f554f 6px 12px); }
+/* Form in der Ecke: Die Farben sind auch ohne Farbsehen unterscheidbar. */
+.lk-mark { position: absolute; width: 0.8rem; height: 0.8rem; top: 0.25rem; left: 0.25rem; }
+.lk-card[aria-disabled='true'] { filter: saturate(0.75) brightness(0.7); }
+.lk-card[data-ok='true'] { cursor: pointer; transform: translateY(-0.3rem); }
+.lk-swatch { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.25rem; border-radius: 0.8rem; color: #fff; font-weight: 700; }
+.lk-swatch .lk-mark, .lk-now .lk-mark { position: static; }
+
+/* Tablet und PC: größere Karten. */
+@media (min-width: 640px) and (min-height: 501px) {
+  .lk { --lk-w: 4.6rem; }
+  .lk-big { --lk-w: 6.4rem; }
+  .lk-table { min-height: 12rem; }
+}
+/* Handy quer: Tisch links, eigene Karten rechts. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .lk { max-width: none; display: grid; grid-template-columns: minmax(13rem, 2fr) 3fr; column-gap: 1rem; align-items: start; }
+  .lk-table { min-height: 0; }
+  .lk-big { --lk-w: 4rem; }
+}
