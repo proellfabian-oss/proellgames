@@ -73,6 +73,7 @@ function Panel({ token, onExpired }: { token: string; onExpired(note: string): v
   const recorded = Math.max(1, stats.days.filter((d) => stats.since && d.day >= stats.since).length);
   const gameName = (id: string) => t(games.find((g) => g.id === id)?.name ?? id);
   const { live, devices } = stats;
+  const tagFor = sameNameTags(stats);
   const allDevices = devices.phone + devices.tablet + devices.desktop;
 
   return (
@@ -110,9 +111,22 @@ function Panel({ token, onExpired }: { token: string; onExpired(note: string): v
         {stats.games.length > 0 && <Shares title={t('Beliebteste Spiele')} total={sum('games')} rows={stats.games.map((g) => [gameName(g.gameId), g.started])} />}
       </Part>
 
+      <Part title={t('Anmeldungen')}>
+        <People people={stats.logins} nameOf={(p) => `${p.names.join(' ')} ${tagFor(p.id)}`} empty={t('Noch keine Anmeldungen in diesem Zeitraum.')} row={(p) => (
+          <div className="flex min-h-12 items-center gap-3 px-3 py-1.5">
+            <span className="min-w-0 flex-1">
+              <Name text={p.names[0]!} tag={tagFor(p.id)} />
+              {p.names.length > 1 && <span className="block text-sm break-words">{t('Früher: {names}', { names: p.names.slice(1).join(', ') })}</span>}
+              <span className="block text-sm text-muted">{t('Zum ersten Mal da: {time}', { time: moment(p.first) })}</span>
+            </span>
+            <span className="flex-none text-right text-sm"><b className="block">{moment(p.last)}</b><span className="block text-muted">{t('{n}-mal angemeldet', { n: number(p.times) })}</span></span>
+          </div>
+        )} />
+      </Part>
+
       <Part title={t('Spielerstatistik')}>
-        <Players players={stats.players} gameName={gameName} />
-        <p className="mt-2 text-sm text-muted">{t('Gezählt wird pro Browser. Wer mit zwei Geräten spielt, steht zweimal hier.')}{stats.since && ` ${t('Aufzeichnung seit {date}.', { date: dayName(stats.since) })}`}</p>
+        <People people={stats.players} nameOf={(p) => `${p.name} ${tagFor(p.id)}`} empty={t('Noch keine Spieler in diesem Zeitraum.')} row={(p) => <Player p={p} tag={tagFor(p.id)} gameName={gameName} />} />
+        <p className="mt-2 text-sm text-muted">{t('Gezählt wird pro Browser. Wer mit zwei Geräten spielt, steht zweimal hier.')} {t('Gleiche Namen bekommen ein Kürzel wie #1a2b, damit du sie unterscheiden kannst.')}{stats.since && ` ${t('Aufzeichnung seit {date}.', { date: dayName(stats.since) })}`}</p>
       </Part>
 
       <Part title={t('Tabelle nach Tagen')}>
@@ -203,37 +217,54 @@ const Shares = ({ title, total, rows }: { title: string; total: number; rows: [s
   </div>
 );
 
-function Players({ players, gameName }: { players: AdminStats['players']; gameName(id: string): string }) {
+/** Kürzel für alle, deren Name mehrfach vorkommt. Es stammt aus der Personen-ID und ist deshalb überall und immer dasselbe. */
+function sameNameTags({ logins, players }: AdminStats): (id: string) => string {
+  const owners = new Map<string, Set<string>>();
+  for (const [id, name] of [...logins.map((l) => [l.id, l.names[0]!] as const), ...players.map((p) => [p.id, p.name] as const)]) {
+    const key = name.trim().toLocaleLowerCase(locale());
+    owners.set(key, (owners.get(key) ?? new Set()).add(id));
+  }
+  const shared = new Set([...owners.values()].filter((ids) => ids.size > 1).flatMap((ids) => [...ids]));
+  return (id) => (shared.has(id) ? `#${id.slice(0, 4)}` : '');
+}
+
+const Name = ({ text, tag }: { text: string; tag: string }) => (
+  <span className="flex min-w-0 items-baseline gap-1.5"><b className="truncate">{text}</b>{tag && <span className="flex-none text-sm text-muted">{tag}</span>}</span>
+);
+
+/** Durchsuchbare Liste, zunächst nur die ersten zehn */
+function People<P extends { id: string }>({ people, nameOf, row, empty }: { people: P[]; nameOf(p: P): string; row(p: P): ReactNode; empty: string }) {
   const [search, setSearch] = useState('');
   const [all, setAll] = useState(false);
-  const found = players.filter((p) => p.name.toLocaleLowerCase(locale()).includes(search.trim().toLocaleLowerCase(locale())));
-  if (!players.length) return <p className="text-muted">{t('Noch keine Spieler in diesem Zeitraum.')}</p>;
+  const plain = (text: string) => text.trim().toLocaleLowerCase(locale());
+  const found = people.filter((p) => plain(nameOf(p)).includes(plain(search)));
+  if (!people.length) return <p className="text-muted">{empty}</p>;
   return (
     <>
-      <input type="search" className="field mb-2" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Spieler suchen')} aria-label={t('Spieler suchen')} />
+      <input type="search" className="field mb-2" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Namen suchen')} aria-label={t('Namen suchen')} />
       <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
-        {(all ? found : found.slice(0, 10)).map((p) => (
-          <li key={p.id}>
-            <details>
-              <summary className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-1.5">
-                <span className="min-w-0 flex-1"><b className="block truncate">{p.name}</b><span className="block text-sm text-muted">{t('Zuletzt da: {time}', { time: moment(p.last) })}</span></span>
-                <span className="flex-none text-right text-sm tabular-nums"><span className="block">{t('Spiele')}: <b>{number(p.games)}</b></span><span className="block">{t('Siege')}: <b>{number(p.wins)}</b>{p.games > 0 && ` (${Math.round((p.wins / p.games) * 100)} %)`}</span></span>
-              </summary>
-              <div className="px-3 pb-3 text-sm">
-                {p.byGame.length ? (
-                  <table className="w-full text-right tabular-nums">
-                    <thead className="text-muted"><tr><th className="text-left font-normal">{t('Spiel')}</th><th className="font-normal">{t('Spiele')}</th><th className="font-normal">{t('Siege')}</th></tr></thead>
-                    <tbody>{p.byGame.map((g) => <tr key={g.gameId}><th scope="row" className="py-0.5 text-left font-semibold">{gameName(g.gameId)}</th><td>{g.games}</td><td>{g.wins}</td></tr>)}</tbody>
-                  </table>
-                ) : <p>{t('Noch kein Spiel beendet.')}</p>}
-                <p className="mt-1 text-muted">{t('Zum ersten Mal da: {time}', { time: moment(p.first) })}</p>
-              </div>
-            </details>
-          </li>
-        ))}
+        {(all ? found : found.slice(0, 10)).map((p) => <li key={p.id}>{row(p)}</li>)}
         {found.length === 0 && <li className="p-3 text-muted">{t('Niemand gefunden.')}</li>}
       </ul>
       {!all && found.length > 10 && <button type="button" className="btn mt-2 w-full" onClick={() => setAll(true)}>{t('Alle {n} anzeigen', { n: found.length })}</button>}
     </>
   );
 }
+
+const Player = ({ p, tag, gameName }: { p: AdminStats['players'][number]; tag: string; gameName(id: string): string }) => (
+  <details>
+    <summary className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-1.5">
+      <span className="min-w-0 flex-1"><Name text={p.name} tag={tag} /><span className="block text-sm text-muted">{t('Zuletzt da: {time}', { time: moment(p.last) })}</span></span>
+      <span className="flex-none text-right text-sm tabular-nums"><span className="block">{t('Spiele')}: <b>{number(p.games)}</b></span><span className="block">{t('Siege')}: <b>{number(p.wins)}</b>{p.games > 0 && ` (${Math.round((p.wins / p.games) * 100)} %)`}</span></span>
+    </summary>
+    <div className="px-3 pb-3 text-sm">
+      {p.byGame.length ? (
+        <table className="w-full text-right tabular-nums">
+          <thead className="text-muted"><tr><th className="text-left font-normal">{t('Spiel')}</th><th className="font-normal">{t('Spiele')}</th><th className="font-normal">{t('Siege')}</th></tr></thead>
+          <tbody>{p.byGame.map((g) => <tr key={g.gameId}><th scope="row" className="py-0.5 text-left font-semibold">{gameName(g.gameId)}</th><td>{g.games}</td><td>{g.wins}</td></tr>)}</tbody>
+        </table>
+      ) : <p>{t('Noch kein Spiel beendet.')}</p>}
+      <p className="mt-1 text-muted">{t('Zum ersten Mal da: {time}', { time: moment(p.first) })}</p>
+    </div>
+  </details>
+);

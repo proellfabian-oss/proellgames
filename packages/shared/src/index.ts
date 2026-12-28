@@ -116,6 +116,8 @@ export interface AdminStats {
   hours: number[];
   devices: { phone: number; tablet: number; desktop: number };
   games: { gameId: string; started: number; finished: number }[];
+  /** Je Person alle Namen, mit denen sie sich angemeldet hat, der neueste zuerst */
+  logins: { id: string; names: string[]; times: number; first: number; last: number }[];
   players: { id: string; name: string; games: number; wins: number; first: number; last: number; byGame: { gameId: string; games: number; wins: number }[] }[];
 }
 

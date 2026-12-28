@@ -65,6 +65,14 @@ export class Stats {
     this.schedule();
   }
 
+  async login(playerId: string, name: string): Promise<void> {
+    await this.db.query(
+      `INSERT INTO player_names VALUES ($1, $2, 1, $3, $3)
+       ON CONFLICT (player_id, name) DO UPDATE SET times = player_names.times + 1, last_used = excluded.last_used`,
+      [playerId, name, Date.now()],
+    );
+  }
+
   started(game: RunningGame): void {
     this.count('started');
     this.count(`started:${game.gameId}`);
@@ -130,6 +138,7 @@ export class Stats {
   async purge(): Promise<void> {
     await this.db.query('DELETE FROM visitors WHERE day < $1', [clock(Date.now()).day]);
     await this.db.query('DELETE FROM player_games WHERE player_id IN (SELECT player_id FROM player_stats WHERE last_seen < $1)', [Date.now() - FORGET_MS]);
+    await this.db.query('DELETE FROM player_names WHERE last_used < $1', [Date.now() - FORGET_MS]);
     await this.db.query('DELETE FROM player_stats WHERE last_seen < $1', [Date.now() - FORGET_MS]);
   }
 
@@ -155,6 +164,12 @@ export class Stats {
       'SELECT player_id AS id, game_id AS game, games, wins FROM player_games WHERE player_id IN (SELECT jsonb_array_elements_text($1::text::jsonb)) ORDER BY games DESC, game_id',
       [JSON.stringify(players.map((p) => p.id))],
     );
+    const logins = await this.db.query<AdminStats['logins'][number]>(
+      `SELECT player_id AS id, array_agg(name ORDER BY last_used DESC, name) AS names, sum(times)::int AS times,
+         min(first_used)::float8 AS first, max(last_used)::float8 AS last
+       FROM player_names GROUP BY player_id HAVING max(last_used) >= $1 ORDER BY max(last_used) DESC LIMIT ${MAX_PLAYERS}`,
+      [now - days * DAY_MS],
+    );
     const [since] = await this.db.query<{ day: string | null }>('SELECT min(day) AS day FROM daily_counts');
     const num = (r: Record<string, number> | undefined, key: string) => r?.[key] ?? 0;
     return {
@@ -167,6 +182,7 @@ export class Stats {
       hours: Array.from({ length: 24 }, (_, h) => sums[`hour:${String(h).padStart(2, '0')}`] ?? 0),
       devices: { phone: num(sums, 'device:phone'), tablet: num(sums, 'device:tablet'), desktop: num(sums, 'device:desktop') },
       games: group('started').map(([gameId, started]) => ({ gameId, started, finished: finished[gameId] ?? 0 })).sort((a, b) => b.started - a.started),
+      logins,
       players: players.map((p) => ({ ...p, byGame: byGame.filter((g) => g.id === p.id).map(({ game, games, wins }) => ({ gameId: game, games, wins })) })),
     };
   }

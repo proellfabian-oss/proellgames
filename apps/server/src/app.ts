@@ -90,6 +90,8 @@ export async function createApp({ db, games, webDir, trustProxy = false, secureC
 
   app.get('/api/games', async () => realtime.games);
 
+  const noteLogin = (playerId: string, name: string) => void stats.login(playerId, name).catch((err) => console.error('Anmeldung nicht vermerkt:', err.message));
+
   app.post('/api/session', async (req, reply) => {
     const parsed = z.object({ name: nameSchema }).safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues[0]?.message });
@@ -97,10 +99,12 @@ export async function createApp({ db, games, webDir, trustProxy = false, secureC
     const existing = await sessions.find(req.cookies[COOKIE]);
     if (existing) {
       await sessions.rename(existing.playerId, name);
+      noteLogin(existing.playerId, name);
       return { name };
     }
     if (!newSessions.take(req.ip)) return reply.code(429).send({ error: 'Zu viele Anmeldungen. Bitte später erneut.' });
-    const { token } = await sessions.create(name);
+    const { token, session } = await sessions.create(name);
+    noteLogin(session.playerId, name);
     setSession(reply, token);
     return { name };
   });

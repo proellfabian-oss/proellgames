@@ -63,6 +63,18 @@ const migrations: string[][] = [
     )`,
     `CREATE TABLE player_games (player_id text NOT NULL, game_id text NOT NULL, games int NOT NULL, wins int NOT NULL, PRIMARY KEY (player_id, game_id))`,
   ],
+  [
+    // Mit welchen Namen sich jemand angemeldet hat. Die noch gültigen Anmeldungen werden übernommen.
+    `CREATE TABLE player_names (
+      player_id text NOT NULL,
+      name text NOT NULL,
+      times int NOT NULL,
+      first_used bigint NOT NULL,
+      last_used bigint NOT NULL,
+      PRIMARY KEY (player_id, name)
+    )`,
+    `INSERT INTO player_names SELECT player_id, name, 1, last_seen, last_seen FROM sessions`,
+  ],
 ];
 
 async function migrated(db: Db): Promise<Db> {
