@@ -41,9 +41,20 @@
 .vg-1::before { inset: 36%; background: #9e3021; }
 .vg-ghost { opacity: 0; }
 .vg-dim { opacity: 0.35; }
-.vg-fall { animation: vg-fall calc(120ms + var(--rows) * 55ms) cubic-bezier(0.5, 0, 0.9, 0.7); }
+.vg-fall { animation: vg-fall calc(260ms + var(--rows) * 75ms); }
+.vg-line { animation: vg-line 900ms 700ms ease-in-out infinite alternate; }
+.vg-fall.vg-line { animation: vg-fall calc(260ms + var(--rows) * 75ms), vg-line 900ms 700ms ease-in-out infinite alternate; }
+.vg-dim { transition: opacity 400ms 500ms; }
 .vg-chip { position: relative; inset: auto; display: inline-block; width: 1.5rem; height: 1.5rem; flex: none; }
 .vg-chip::before { border-width: 2px; }
-@keyframes vg-fall { from { transform: translateY(calc(var(--rows) * -117%)); } }
+/* Fallen, aufprallen, zweimal nachfedern */
+@keyframes vg-fall {
+  from { transform: translateY(calc(var(--rows) * -117%)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.7); }
+  62% { transform: none; animation-timing-function: ease-out; }
+  76% { transform: translateY(calc(var(--rows) * -7%)); animation-timing-function: ease-in; }
+  88% { transform: none; animation-timing-function: ease-out; }
+  94% { transform: translateY(calc(var(--rows) * -2%)); animation-timing-function: ease-in; }
+}
+@keyframes vg-line { to { box-shadow: inset 0 0 0 0.45rem #fff; } }
 @media (hover: hover) { .vg-col[data-open='true']:hover .vg-ghost { opacity: 0.4; } }
 .vg-col[data-open='true']:focus-visible .vg-ghost { opacity: 0.4; }

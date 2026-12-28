@@ -1,6 +1,7 @@
 import type { GameBoardProps } from '@spiele/game-sdk';
 import { t } from '@spiele/game-sdk/i18n';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { fly, useFlip } from '@spiele/game-sdk/motion';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import './board.css';
 import { canPlay, type Card, type Color, COLORS, type LastEvent, type Move, type Value, type View } from './logic.ts';
 
@@ -18,6 +19,22 @@ export default function Board({ view, players, you, result, sendMove, playSound 
   const name = (id: string | undefined) => (id === you ? t('Du') : (players.find((p) => p.id === id)?.name ?? t('Jemand')));
   const hand = view.hand ?? [];
   const playable = (c: Card) => myTurn && (view.drawn === null || view.drawn === c.id) && canPlay(c, view.top, view.color);
+
+  const root = useRef<HTMLDivElement>(null);
+  useFlip(root);
+  // Die letzten Karten bleiben unter der neuen liegen.
+  const pile = useRef<Card[]>([view.top]);
+  if (pile.current.at(-1)!.id !== view.top.id) pile.current = [...pile.current.slice(-3).filter((c) => c.id !== view.top.id), view.top];
+  // Andere ziehen verdeckt: Rückseiten fliegen vom Stapel zu ihnen. Beim ersten Mal wird ausgeteilt.
+  const counted = useRef<Record<string, number>>({});
+  useEffect(() => {
+    let n = 0;
+    for (const [id, count] of Object.entries(view.counts)) {
+      const more = Math.min(4, count - (counted.current[id] ?? 0));
+      for (let i = 0; i < more && id !== you; i++) fly(root.current, 'deck', id, 'lk-card lk-back', n++ * 90);
+    }
+    counted.current = view.counts;
+  }, [view.counts, you]);
 
   const seenTop = useRef(view.top.id);
   useEffect(() => {
@@ -41,25 +58,26 @@ export default function Board({ view, players, you, result, sendMove, playSound 
   }
 
   return (
-    <div className="lk">
+    <div className="lk" ref={root}>
       <div>
         <ul className="lk-players" aria-label={t(view.direction === 1 ? 'Reihenfolge, Spielrichtung vorwärts' : 'Reihenfolge, Spielrichtung rückwärts')}>
           {view.order.map((id) => {
             const active = !result && id === current;
             const count = view.counts[id]!;
             return (
-              <li key={id} aria-current={active || undefined} className={`flex max-w-40 items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 ${active ? 'border-accent bg-surface' : 'border-line text-muted'}`}>
+              <li key={id} data-spot={id} aria-current={active || undefined} className={`lk-seat flex max-w-40 items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 ${active ? 'border-accent bg-surface' : 'border-line text-muted'}`}>
                 <span className="truncate font-semibold">{name(id)}</span>
-                <span className={`font-display font-bold ${count === 1 ? 'text-danger' : ''}`} aria-label={t(count === 1 ? '{n} Karte' : '{n} Karten', { n: count })}>{count}</span>
+                <span key={count} className={`lk-count font-display font-bold ${count === 1 ? 'text-danger' : ''}`} aria-label={t(count === 1 ? '{n} Karte' : '{n} Karten', { n: count })}>{count}</span>
               </li>
             );
           })}
-          <li aria-hidden="true" className="grid place-items-center px-1 text-xl text-muted">{view.direction === 1 ? '→' : '←'}</li>
+          <li aria-hidden="true" className="grid place-items-center px-1 text-xl text-muted"><span className="lk-way" data-back={view.direction !== 1}>→</span></li>
         </ul>
 
-        {wild !== null ? (
+        <div className="lk-stage">
+        {wild !== null && (
           <div className="lk-table">
-            <div className="w-full max-w-xs">
+            <div className="lk-pick w-full max-w-xs">
               <p className="mb-2 text-center font-semibold">{t('Welche Farbe?')}</p>
               <div className="grid grid-cols-2 gap-2">
                 {COLORS.map((c) => (
@@ -71,10 +89,11 @@ export default function Board({ view, players, you, result, sendMove, playSound 
               <button type="button" className="min-h-11 w-full font-semibold text-muted" onClick={() => setWild(null)}>{t('Andere Karte')}</button>
             </div>
           </div>
-        ) : (
-          <div className="lk-table">
+        )}
+          <div className="lk-table" data-hidden={wild !== null}>
             <button
               type="button"
+              data-spot="deck"
               className="lk-card lk-big lk-back"
               aria-disabled={!myTurn || view.drawn !== null}
               data-ok={myTurn && view.drawn === null}
@@ -83,14 +102,23 @@ export default function Board({ view, players, you, result, sendMove, playSound 
               <span className="text-base">{t('Ziehen')}</span>
             </button>
             <div className="grid justify-items-center gap-1.5">
-              <CardFace card={view.top} big />
+              <div className="lk-pile">
+                {pile.current.map((c, i) => {
+                  const top = i === pile.current.length - 1;
+                  return (
+                    <span key={c.id} className="lk-lie" aria-hidden={!top} style={{ '--tilt': `${top && i === 0 ? 0 : ((c.id * 37) % 17) - 8}deg` } as CSSProperties}>
+                      <CardFace card={c} big flip={{ 'data-flip': c.id, 'data-from': view.last?.by ?? 'deck', 'data-turn': '' }} />
+                    </span>
+                  );
+                })}
+              </div>
               <span className="lk-now flex items-center gap-1.5 text-sm font-semibold">
-                <span className={`inline-grid size-5 place-items-center rounded-md text-white lk-${view.color}`}><Mark color={view.color} /></span>
+                <span key={view.color} className={`lk-dot inline-grid size-5 place-items-center rounded-md text-white lk-${view.color}`}><Mark color={view.color} /></span>
                 {t(colorNames[view.color])}
               </span>
             </div>
           </div>
-        )}
+        </div>
         <p className="mb-1.5 min-h-12 text-center leading-snug short:min-h-0 text-muted" aria-live="polite">
           {view.last && describe(view.last, name, you)}{' '}
           {!result && <strong className={myTurn ? 'text-text' : ''}>{myTurn ? t('Du bist dran.') : t('{name} ist dran.', { name: name(current) })}</strong>}
@@ -115,7 +143,7 @@ export default function Board({ view, players, you, result, sendMove, playSound 
             {hand.map((c) => {
               const ok = playable(c);
               return (
-                <CardFace key={c.id} card={c}>
+                <CardFace key={c.id} card={c} flip={{ 'data-flip': c.id, 'data-from': 'deck', 'data-turn': '' }}>
                   {(props) => <button type="button" {...props} data-ok={ok} aria-disabled={!ok && myTurn} aria-label={cardName(c)} onClick={() => ok && play(c)} />}
                 </CardFace>
               );
@@ -144,9 +172,11 @@ function describe(e: LastEvent, name: (id?: string) => string, you: string | nul
   return parts.join(' ');
 }
 
-type FaceProps = { className: string; children: ReactNode };
-function CardFace({ card, big, children }: { card: Card; big?: boolean; children?: (props: FaceProps) => ReactNode }) {
+type Flip = { 'data-flip': number; 'data-from': string; 'data-turn': string };
+type FaceProps = Flip & { className: string; children: ReactNode };
+function CardFace({ card, big, flip, children }: { card: Card; big?: boolean; flip: Flip; children?: (props: FaceProps) => ReactNode }) {
   const props: FaceProps = {
+    ...flip,
     className: `lk-card ${big ? 'lk-big' : ''} ${card.color ? `lk-${card.color}` : 'lk-wild'}`,
     children: (
       <>

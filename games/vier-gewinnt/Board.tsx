@@ -77,7 +77,7 @@ export default function Board({ view, players, you, result, sendMove, playSound 
                   <span key={row} className="vg-cell">
                     {owner !== null ? (
                       <span
-                        className={`vg-disc vg-${owner} ${dim ? 'vg-dim' : ''} ${cell === view.lastCell ? 'vg-fall' : ''}`}
+                        className={`vg-disc vg-${owner} ${dim ? 'vg-dim' : ''} ${cell === view.lastCell ? 'vg-fall' : ''} ${view.line.includes(cell) ? 'vg-line' : ''}`}
                         style={{ '--rows': row + 1 } as CSSProperties}
                       />
                     ) : (

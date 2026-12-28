@@ -19,8 +19,8 @@
 .ok-pile[data-ok='true'], .ok-mid[data-ok='true'] { border-color: #ffd25e; background: rgb(255 226 130 / 0.16); }
 .ok-pile[data-ok='true'] { cursor: pointer; }
 .ok [data-over='true'] { background: rgb(255 226 130 / 0.45); outline: 3px solid #ffd25e; }
-.ok-fresh { animation: ok-in 220ms ease-out; }
-@keyframes ok-in { from { transform: translateY(-40%) scale(1.25); opacity: 0; } }
+.ok-slot .ok-tile { transition: transform 150ms ease; }
+.ok-seat, .ok-pile, .ok-mid { transition: border-color 250ms, background-color 250ms; }
 .ok-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; width: 100%; height: 100%; padding: 0.2rem; border-radius: 0.8rem; border: 2px solid transparent; font-size: 0.78rem; line-height: 1.15; text-align: center; }
 .ok-center { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
 .ok-stock { min-width: 3.4rem; }

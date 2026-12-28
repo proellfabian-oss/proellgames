@@ -6,13 +6,21 @@
 .ld-spot { position: absolute; width: 9.09%; height: 9.09%; padding: 0.7%; }
 .ld-spot > i { display: block; width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--muted); background: var(--bg); }
 .ld-spot[data-tint='true'] > i { border-color: var(--ld); background: color-mix(in srgb, var(--ld) 35%, var(--bg)); }
-.ld-piece { position: absolute; width: 9.09%; height: 9.09%; padding: 0; display: grid; place-items: center; transition: left 260ms ease, top 260ms ease; }
+.ld-piece { position: absolute; width: 9.09%; height: 9.09%; padding: 0; display: grid; place-items: center; transition: left var(--step) ease-in-out, top var(--step) ease-in-out; }
+/* Heimweg einer geschlagenen Figur: langer Bogen */
+.ld-piece[data-home='true'] { z-index: 3; transition: left 600ms cubic-bezier(0.5, 0, 0.3, 1), top 600ms cubic-bezier(0.5, 0, 0.3, 1); }
+.ld-piece[data-start='true'] { z-index: 3; transition-duration: 420ms; }
+.ld-piece[data-hop='0'] > i { animation: ld-a var(--step) ease-in-out; }
+.ld-piece[data-hop='1'] > i { animation: ld-b var(--step) ease-in-out; }
+@keyframes ld-a { 50% { transform: translateY(-38%) scale(1.12); } }
+@keyframes ld-b { 50% { transform: translateY(-38%) scale(1.12); } }
 .ld-piece > i { display: grid; place-items: center; width: 74%; height: 74%; border-radius: 50%; background: var(--ld); border: 2px solid #fff; box-shadow: 0 2px 4px rgb(0 0 0 / 0.5); color: #fff; }
 .ld-piece svg { width: 52%; }
 .ld-piece[data-ok='true'] { cursor: pointer; z-index: 2; }
 /* Größere Tippfläche, als die Figur aussieht */
 .ld-piece[data-ok='true']::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
-.ld-piece[data-ok='true'] > i { outline: 3px solid var(--text); outline-offset: 1px; }
+.ld-piece[data-ok='true'] > i { outline: 3px solid var(--text); outline-offset: 1px; animation: ld-ready 900ms ease-in-out infinite alternate; }
+@keyframes ld-ready { to { transform: scale(1.12); } }
 @media (orientation: landscape) and (max-height: 500px) {
   .ld { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1rem; }
   .ld-board { width: calc(100dvh - 4rem); min-width: 0; margin: 0; }

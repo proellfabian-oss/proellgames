@@ -6,6 +6,8 @@ import { soundOn, soundVolume } from './prefs.ts';
 const LOUDEST = 0.32;
 const sounds: Record<SoundName, { wave: OscillatorType; notes: [number, number, number][] }> = {
   place: { wave: 'triangle', notes: [[190, 0.28, 0.09], [120, 0.33, 0.08]] },
+  step: { wave: 'triangle', notes: [[260, 0, 0.035]] },
+  coin: { wave: 'sine', notes: [[880, 0, 0.07], [1175, 0.08, 0.14]] },
   dice: { wave: 'triangle', notes: [[420, 0, 0.04], [310, 0.1, 0.04], [460, 0.22, 0.04], [280, 0.36, 0.05], [350, 0.55, 0.05], [220, 0.78, 0.07]] },
   turn: { wave: 'sine', notes: [[660, 0, 0.12]] },
   win: { wave: 'triangle', notes: [[523, 0.3, 0.16], [659, 0.42, 0.16], [784, 0.54, 0.34]] },

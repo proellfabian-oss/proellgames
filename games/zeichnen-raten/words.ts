@@ -1,0 +1,41 @@
+/** Begriffe zum Zeichnen: Deutsch, Englisch, Türkisch. Raten darf man in jeder der drei Sprachen. Hier ergänzen. */
+export const WORDS: [de: string, en: string, tr: string][] = [
+  // Diese können auch Bots zeichnen (siehe doodles.ts)
+  ['Sonne', 'Sun', 'Güneş'], ['Haus', 'House', 'Ev'], ['Baum', 'Tree', 'Ağaç'], ['Auto', 'Car', 'Araba'], ['Katze', 'Cat', 'Kedi'],
+  ['Fisch', 'Fish', 'Balık'], ['Blume', 'Flower', 'Çiçek'], ['Segelboot', 'Sailing boat', 'Yelkenli'], ['Eis', 'Ice cream', 'Dondurma'], ['Brille', 'Glasses', 'Gözlük'],
+  ['Herz', 'Heart', 'Kalp'], ['Schneemann', 'Snowman', 'Kardan adam'], ['Uhr', 'Clock', 'Saat'], ['Mond', 'Moon', 'Ay'], ['Regenschirm', 'Umbrella', 'Şemsiye'],
+  ['Apfel', 'Apple', 'Elma'], ['Berg', 'Mountain', 'Dağ'], ['Regenbogen', 'Rainbow', 'Gökkuşağı'], ['Luftballon', 'Balloon', 'Balon'], ['Leiter', 'Ladder', 'Merdiven'],
+  ['Schlüssel', 'Key', 'Anahtar'], ['Pizza', 'Pizza', 'Pizza'], ['Kerze', 'Candle', 'Mum'], ['Pilz', 'Mushroom', 'Mantar'], ['Stern', 'Star', 'Yıldız'], ['Tasse', 'Cup', 'Fincan'],
+
+  ['Kebab', 'Kebab', 'Kebap'], ['Schnitzel', 'Schnitzel', 'Şinitzel'], ['Teekanne', 'Teapot', 'Çaydanlık'], ['Riesenrad', 'Ferris wheel', 'Dönme dolap'], ['Teppich', 'Carpet', 'Halı'],
+  ['Moschee', 'Mosque', 'Cami'], ['Kirche', 'Church', 'Kilise'], ['Brezel', 'Pretzel', 'Çubuk kraker'], ['Straßenbahn', 'Tram', 'Tramvay'], ['Geige', 'Violin', 'Keman'],
+  ['Hund', 'Dog', 'Köpek'], ['Vogel', 'Bird', 'Kuş'], ['Pferd', 'Horse', 'At'], ['Kuh', 'Cow', 'İnek'], ['Schwein', 'Pig', 'Domuz'],
+  ['Schaf', 'Sheep', 'Koyun'], ['Huhn', 'Chicken', 'Tavuk'], ['Ente', 'Duck', 'Ördek'], ['Elefant', 'Elephant', 'Fil'], ['Giraffe', 'Giraffe', 'Zürafa'],
+  ['Löwe', 'Lion', 'Aslan'], ['Affe', 'Monkey', 'Maymun'], ['Schlange', 'Snake', 'Yılan'], ['Schildkröte', 'Turtle', 'Kaplumbağa'], ['Frosch', 'Frog', 'Kurbağa'],
+  ['Schmetterling', 'Butterfly', 'Kelebek'], ['Biene', 'Bee', 'Arı'], ['Spinne', 'Spider', 'Örümcek'], ['Schnecke', 'Snail', 'Salyangoz'], ['Igel', 'Hedgehog', 'Kirpi'],
+  ['Maus', 'Mouse', 'Fare'], ['Hase', 'Rabbit', 'Tavşan'], ['Bär', 'Bear', 'Ayı'], ['Pinguin', 'Penguin', 'Penguen'], ['Krokodil', 'Crocodile', 'Timsah'],
+  ['Hai', 'Shark', 'Köpek balığı'], ['Wal', 'Whale', 'Balina'], ['Krake', 'Octopus', 'Ahtapot'], ['Eule', 'Owl', 'Baykuş'], ['Kamel', 'Camel', 'Deve'],
+  ['Banane', 'Banana', 'Muz'], ['Erdbeere', 'Strawberry', 'Çilek'], ['Kirsche', 'Cherry', 'Kiraz'], ['Wassermelone', 'Watermelon', 'Karpuz'], ['Zitrone', 'Lemon', 'Limon'],
+  ['Ananas', 'Pineapple', 'Ananas'], ['Karotte', 'Carrot', 'Havuç'], ['Tomate', 'Tomato', 'Domates'], ['Zwiebel', 'Onion', 'Soğan'], ['Mais', 'Corn', 'Mısır'],
+  ['Brot', 'Bread', 'Ekmek'], ['Käse', 'Cheese', 'Peynir'], ['Ei', 'Egg', 'Yumurta'], ['Kuchen', 'Cake', 'Pasta'], ['Hamburger', 'Hamburger', 'Hamburger'],
+  ['Pommes', 'Chips', 'Patates kızartması'], ['Spaghetti', 'Spaghetti', 'Spagetti'], ['Suppe', 'Soup', 'Çorba'], ['Popcorn', 'Popcorn', 'Patlamış mısır'], ['Flasche', 'Bottle', 'Şişe'],
+  ['Bett', 'Bed', 'Yatak'], ['Stuhl', 'Chair', 'Sandalye'], ['Tisch', 'Table', 'Masa'], ['Lampe', 'Lamp', 'Lamba'], ['Fenster', 'Window', 'Pencere'],
+  ['Tür', 'Door', 'Kapı'], ['Badewanne', 'Bathtub', 'Küvet'], ['Toilette', 'Toilet', 'Tuvalet'], ['Kühlschrank', 'Fridge', 'Buzdolabı'], ['Fernseher', 'Television', 'Televizyon'],
+  ['Handy', 'Mobile phone', 'Cep telefonu'], ['Computer', 'Computer', 'Bilgisayar'], ['Kamera', 'Camera', 'Fotoğraf makinesi'], ['Buch', 'Book', 'Kitap'], ['Bleistift', 'Pencil', 'Kurşun kalem'],
+  ['Schere', 'Scissors', 'Makas'], ['Hammer', 'Hammer', 'Çekiç'], ['Säge', 'Saw', 'Testere'], ['Gabel', 'Fork', 'Çatal'], ['Löffel', 'Spoon', 'Kaşık'],
+  ['Messer', 'Knife', 'Bıçak'], ['Topf', 'Pot', 'Tencere'], ['Besen', 'Broom', 'Süpürge'], ['Zahnbürste', 'Toothbrush', 'Diş fırçası'], ['Spiegel', 'Mirror', 'Ayna'],
+  ['Hut', 'Hat', 'Şapka'], ['Hose', 'Trousers', 'Pantolon'], ['Schuh', 'Shoe', 'Ayakkabı'], ['Socke', 'Sock', 'Çorap'], ['Kleid', 'Dress', 'Elbise'],
+  ['Krawatte', 'Tie', 'Kravat'], ['Handschuh', 'Glove', 'Eldiven'], ['Krone', 'Crown', 'Taç'], ['Ring', 'Ring', 'Yüzük'], ['Rucksack', 'Backpack', 'Sırt çantası'],
+  ['Fahrrad', 'Bicycle', 'Bisiklet'], ['Bus', 'Bus', 'Otobüs'], ['Zug', 'Train', 'Tren'], ['Flugzeug', 'Aeroplane', 'Uçak'], ['Hubschrauber', 'Helicopter', 'Helikopter'],
+  ['Rakete', 'Rocket', 'Roket'], ['Traktor', 'Tractor', 'Traktör'], ['Motorrad', 'Motorbike', 'Motosiklet'], ['Ampel', 'Traffic light', 'Trafik ışığı'], ['Brücke', 'Bridge', 'Köprü'],
+  ['Schloss', 'Castle', 'Kale'], ['Leuchtturm', 'Lighthouse', 'Deniz feneri'], ['Zelt', 'Tent', 'Çadır'], ['Windmühle', 'Windmill', 'Yel değirmeni'], ['Pyramide', 'Pyramid', 'Piramit'],
+  ['Insel', 'Island', 'Ada'], ['Vulkan', 'Volcano', 'Yanardağ'], ['Strand', 'Beach', 'Plaj'], ['Wolke', 'Cloud', 'Bulut'], ['Blitz', 'Lightning', 'Şimşek'],
+  ['Regen', 'Rain', 'Yağmur'], ['Feuer', 'Fire', 'Ateş'], ['Kaktus', 'Cactus', 'Kaktüs'], ['Palme', 'Palm tree', 'Palmiye'], ['Blatt', 'Leaf', 'Yaprak'],
+  ['Fußball', 'Football', 'Futbol'], ['Tor', 'Goal', 'Gol'], ['Gitarre', 'Guitar', 'Gitar'], ['Trommel', 'Drum', 'Davul'], ['Klavier', 'Piano', 'Piyano'],
+  ['Drachen', 'Kite', 'Uçurtma'], ['Schaukel', 'Swing', 'Salıncak'], ['Geschenk', 'Present', 'Hediye'], ['Anker', 'Anchor', 'Çapa'], ['Schatzkiste', 'Treasure chest', 'Hazine sandığı'],
+  ['Pirat', 'Pirate', 'Korsan'], ['Roboter', 'Robot', 'Robot'], ['Gespenst', 'Ghost', 'Hayalet'], ['Hexe', 'Witch', 'Cadı'], ['Engel', 'Angel', 'Melek'],
+  ['Clown', 'Clown', 'Palyaço'], ['Koch', 'Cook', 'Aşçı'], ['Baby', 'Baby', 'Bebek'], ['Auge', 'Eye', 'Göz'], ['Nase', 'Nose', 'Burun'],
+  ['Ohr', 'Ear', 'Kulak'], ['Zahn', 'Tooth', 'Diş'], ['Hand', 'Hand', 'El'], ['Fuß', 'Foot', 'Ayak'], ['Bart', 'Beard', 'Sakal'],
+];
+/** Rang im Satz der Bot-Zeichnungen */
+export const DOODLED = 26;

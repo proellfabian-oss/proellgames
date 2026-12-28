@@ -1,7 +1,8 @@
 import type { GameBoardProps } from '@spiele/game-sdk';
 import { Dice, useRoll } from '@spiele/game-sdk/dice';
 import { t } from '@spiele/game-sdk/i18n';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { useWalk } from '@spiele/game-sdk/motion';
+import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
 import './board.css';
 import { type Move, PIECES, TRACK, trackField, type View } from './logic.ts';
 
@@ -21,9 +22,20 @@ const marks: ReactNode[] = [
 ];
 const Mark = ({ seat }: { seat: number }) => <svg viewBox="0 0 16 16" width="14" fill="currentColor" aria-hidden="true">{marks[seat]}</svg>;
 
+const STEP_MS = 210;
+const spread = (view: View) => Object.fromEntries(view.order.flatMap((id) => view.pieces[id]!.map((p, i) => [`${id}/${i}`, p])));
+/** Ein Feld weiter. Geschlagene Figuren gehen erst heim, wenn die andere Figur angekommen ist. */
+function step(shown: Record<string, number>, target: Record<string, number>) {
+  const next = Object.fromEntries(Object.entries(target).map(([key, to]) => [key, shown[key] ?? to]));
+  const ahead = Object.keys(next).filter((key) => next[key]! < target[key]!);
+  if (ahead.length === 0) return target;
+  for (const key of ahead) next[key]!++;
+  return next;
+}
 
 export default function Board({ view: live, players, you, result, sendMove, playSound }: GameBoardProps<View, Move>) {
-  const { shown: view, rolling } = useRoll(live);
+  const { shown: rolled, rolling } = useRoll(live);
+  const { shown: view, at, walking } = useWalk(rolled, spread, step, STEP_MS);
   const current = view.order[view.turn]!;
   const myTurn = !result && current === you;
   const name = (id: string) => (id === you ? t('Du') : (players.find((p) => p.id === id)?.name ?? '?'));
@@ -34,10 +46,10 @@ export default function Board({ view: live, players, you, result, sendMove, play
     heard.current = live.rolls;
   }, [live.rolls, playSound]);
 
-  const positions = JSON.stringify(view.pieces);
+  const positions = JSON.stringify(at);
   const seen = useRef(positions);
   useEffect(() => {
-    if (seen.current !== positions) playSound('place');
+    if (seen.current !== positions) playSound('step');
     seen.current = positions;
   }, [positions, playSound]);
 
@@ -65,16 +77,20 @@ export default function Board({ view: live, players, you, result, sendMove, play
         )))}
         {view.order.flatMap((id) => {
           const seat = view.seats[id]!;
-          return view.pieces[id]!.map((position, piece) => {
+          return view.pieces[id]!.map((_, piece) => {
+            const position = at[`${id}/${piece}`] ?? -1;
             const spot = position < 0 ? homes[seat]![piece]! : position < TRACK ? track[trackField(seat, position)]! : goals[seat]![position - TRACK]!;
-            const ok = myTurn && !rolling && id === you && view.movable.includes(piece);
+            const ok = myTurn && !rolling && !walking && id === you && view.movable.includes(piece);
             const where = position < 0 ? t('im Haus') : position < TRACK ? t('Feld {n} von {total}', { n: position + 1, total: TRACK }) : t('im Ziel');
             return (
               <button
                 key={`${id}-${piece}`}
                 type="button"
                 className={`ld-piece board-cell ld-${seat}`}
-                style={place(spot)}
+                style={{ ...place(spot), '--step': `${STEP_MS}ms` } as CSSProperties}
+                data-home={position < 0}
+                data-start={position === 0}
+                data-hop={position < 0 ? undefined : position % 2}
                 data-ok={ok}
                 aria-disabled={!ok}
                 tabIndex={ok ? 0 : -1}
@@ -90,7 +106,7 @@ export default function Board({ view: live, players, you, result, sendMove, play
 
       <div className="mt-3 short:mt-0">
         <div className="flex items-center justify-center gap-3">
-          <Dice values={live.last && [live.last.roll]} rolls={live.rolls} rolling={rolling} canRoll={myTurn && !rolling && view.dice === null} onRoll={() => sendMove({ type: 'roll' })} />
+          <Dice values={live.last && [live.last.roll]} rolls={live.rolls} rolling={rolling} canRoll={myTurn && !rolling && !walking && view.dice === null} onRoll={() => sendMove({ type: 'roll' })} />
           {!result && (
             <p className="min-w-36 leading-snug" aria-live="polite">
               <strong className="block">{myTurn ? t('Du bist dran') : t('{name} ist dran', { name: name(current) })}</strong>

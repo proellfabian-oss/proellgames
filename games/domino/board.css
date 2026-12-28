@@ -5,6 +5,10 @@
 .dm-tile b { margin: 13%; border-radius: 50%; }
 .dm-tile b[data-on='true'] { background: #17211e; }
 .dm-line { display: flex; flex-wrap: wrap; gap: 0.35rem 0.15rem; justify-content: center; align-content: center; min-height: 7rem; padding: 0.75rem 0.5rem; border-radius: 1rem; background: #2f6b57; }
+.dm-tile { position: relative; }
+.dm-back { border-radius: 0.25rem; background: #e6dfcc; box-shadow: 0 0 0 1px #8d9792, 0 2px 3px rgb(0 0 0 / 0.35); }
+.dm-stock { display: inline-block; width: 1.8rem; height: 0.9rem; vertical-align: -0.1rem; margin-inline: 0.25rem; }
+.dm-hand button { transition: border-color 200ms, background-color 200ms; }
 .dm-end { outline: 3px solid #ffd25e; }
 .dm-hand { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
 .dm-hand button { min-width: 2.75rem; min-height: 2.75rem; padding: 0.3rem; border-radius: 0.6rem; border: 2px solid transparent; }

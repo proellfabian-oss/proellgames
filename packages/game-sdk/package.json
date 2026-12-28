@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./dice": "./src/dice.tsx",
+    "./motion": "./src/motion.ts",
     "./i18n": "./src/i18n.ts"
   },
   "dependencies": {

@@ -1,5 +1,6 @@
 import type { GameBoardProps } from '@spiele/game-sdk';
 import { t } from '@spiele/game-sdk/i18n';
+import { fly, useFlip } from '@spiele/game-sdk/motion';
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import './board.css';
 import type { Move, View } from './logic.ts';
@@ -20,11 +21,11 @@ const tileName = (tile: number, okey: number) => {
   return kind === null ? t('Falscher Okey, zählt als {tile}', { tile: kindName(okey) }) : `${kindName(kind)}${kind === okey ? ', Okey' : ''}`;
 };
 
-function Tile({ tile, okey, fresh }: { tile: number; okey: number; fresh?: boolean }) {
+function Tile({ tile, okey, from }: { tile: number; okey: number; from?: string | undefined }) {
   const kind = kindOf(tile);
   const face = kind ?? okey;
   return (
-    <span className={`ok-tile ok-c${colorOf(face)} ${fresh ? 'ok-fresh' : ''}`} data-okey={isOkey(tile, okey)}>
+    <span className={`ok-tile ok-c${colorOf(face)}`} data-flip={from && tile} data-from={from} data-okey={isOkey(tile, okey)}>
       {kind === null ? <>✽<small>{numberOf(okey)}</small></> : numberOf(kind)}
       <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">{marks[colorOf(face)]}</svg>
     </span>
@@ -103,6 +104,18 @@ export default function Board({ view, players, you, result, sendMove, playSound 
     heard.current = moves;
   }, [moves, playSound]);
 
+  const root = useRef<HTMLDivElement>(null);
+  const startAt = useFlip(root);
+  // Zieht jemand anderes, fliegt ein verdeckter Stein vom Stapel oder der abgelegte Stein zu dieser Person.
+  const drew = useRef({ phase: view.phase, turn: view.turn, stock: view.stock });
+  useEffect(() => {
+    const last = drew.current;
+    if (last.phase === 'draw' && view.phase === 'discard' && last.turn === view.turn && current !== you) {
+      fly(root.current, view.stock < last.stock ? 'stock' : `pile-${view.previous}`, current, 'ok-tile ok-back');
+    }
+    drew.current = { phase: view.phase, turn: view.turn, stock: view.stock };
+  }, [view.phase, view.turn, view.stock, view.previous, current, you]);
+
   // ---- Züge, gleich für Ziehen und Antippen
   const offer = view.discards[view.previous]?.at(-1);
   function draw(from: 'stock' | 'discard', slot: number | null = null) {
@@ -123,6 +136,8 @@ export default function Board({ view, players, you, result, sendMove, playSound 
     },
     ({ from, tile }, target) => {
       const slot = target.startsWith('slot') ? Number(target.slice(4)) : null;
+      // Der Stein kommt von dort, wo er losgelassen wurde.
+      startAt(from === 'stock' ? 'spot:stock' : String(tile), ghost.current);
       if (from !== 'rack') return draw(from === 'stock' ? 'stock' : 'discard', slot);
       setPicked(null);
       if (slot !== null) setRack(insert(rack, tile!, slot, columns));
@@ -150,12 +165,12 @@ export default function Board({ view, players, you, result, sendMove, playSound 
   const around = view.order.map((_, i) => view.order[(base + i) % n]!);
 
   return (
-    <div className="ok" onClickCapture={onClickCapture}>
+    <div className="ok" ref={root} onClickCapture={onClickCapture}>
       <div className="ok-table">
         {around.map((id, i) => {
           const at = seatPlaces[i]!;
           return (
-            <div key={id} className="ok-seat" data-at={at} style={{ gridArea: at }} aria-current={(!result && id === current) || undefined}>
+            <div key={id} data-spot={id} className="ok-seat" data-at={at} style={{ gridArea: at }} aria-current={(!result && id === current) || undefined}>
               <b>{name(id)}</b>
               <span className="whitespace-nowrap">{t('{n} Punkte', { n: view.points[id]! })}{view.shownBy === id && <span title={t('Hat die Gösterge gezeigt')}> ★</span>}</span>
             </div>
@@ -166,8 +181,8 @@ export default function Board({ view, players, you, result, sendMove, playSound 
           const at = pilePlaces[i]!;
           const pile = view.discards[id] ?? [];
           const top = pile.at(-1);
-          const content = top === undefined ? <span className="ok-hole" /> : <Tile key={top} tile={top} okey={okey} fresh />;
-          const look = { className: 'ok-pile', style: { gridArea: at }, 'data-at': at, 'data-many': pile.length > 1 };
+          const content = top === undefined ? <span className="ok-hole" /> : <Tile key={top} tile={top} okey={okey} from={view.phase === 'draw' && id === view.previous ? id : undefined} />;
+          const look = { className: 'ok-pile', style: { gridArea: at }, 'data-at': at, 'data-spot': `pile-${id}`, 'data-many': pile.length > 1 };
           if (hand && id === you) {
             const ok = mayDiscard && selected !== null && selected !== view.taken;
             return (
@@ -191,7 +206,7 @@ export default function Board({ view, players, you, result, sendMove, playSound 
         <div className="ok-mid" style={{ gridArea: 'mid' }} data-drop="finish" data-ok={drag?.source.from === 'rack' && mayDiscard} data-over={drag?.over === 'finish'}>
           <div className="ok-center">
             <button type="button" className="ok-pile ok-stock" data-drag={mayDraw || undefined} data-ok={mayDraw} aria-disabled={!mayDraw} aria-label={t('Vom Stapel ziehen, noch {n} Steine', { n: view.stock })} onPointerDown={(e) => mayDraw && start(e, { from: 'stock', tile: null })} onClick={() => draw('stock')}>
-              <span className="ok-tile ok-back">{view.stock}</span>
+              <span className="ok-tile ok-back" data-spot="stock">{view.stock}</span>
             </button>
             <span role="img" aria-label={t('Gösterge {tile}. Okey ist {okey}', { tile: tileName(view.indicator, okey), okey: kindName(okey) })}><Tile tile={view.indicator} okey={okey} /></span>
           </div>
@@ -242,7 +257,7 @@ export default function Board({ view, players, you, result, sendMove, playSound 
                       onPointerDown={(e) => tile !== null && start(e, { from: 'rack', tile })}
                       onClick={() => tap(slot)}
                     >
-                      {tile !== null && <Tile tile={tile} okey={okey} />}
+                      {tile !== null && <Tile tile={tile} okey={okey} from="stock" />}
                     </button>
                   );
                 })}

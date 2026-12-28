@@ -8,8 +8,13 @@
 .sv-cell[data-sunk='true'] { background: #45302b; }
 .sv-miss { width: 26%; aspect-ratio: 1; border-radius: 50%; background: #fff; }
 .sv-hit { width: 62%; aspect-ratio: 1; background: #e2502f; clip-path: polygon(50% 0, 62% 32%, 98% 20%, 72% 50%, 98% 80%, 62% 68%, 50% 100%, 38% 68%, 2% 80%, 28% 50%, 2% 20%, 38% 32%); }
-.sv-new { animation: sv-pop 260ms ease-out; }
-@keyframes sv-pop { from { transform: scale(2.2); opacity: 0; } }
+/* Der Schuss fällt herab, danach spritzt es: Ringe im Wasser oder ein Feuerball */
+.sv-new { animation: sv-pop 520ms ease-in; }
+.sv-cell:has(> .sv-new)::after { content: ''; position: absolute; inset: 8%; border-radius: 50%; border: 2px solid #fff; opacity: 0; pointer-events: none; animation: sv-ring 700ms 260ms ease-out; }
+.sv-cell:has(> .sv-hit.sv-new)::after { border-color: #ffd25e; background: #ff9a3d; }
+.sv-cell { transition: background-color 300ms 200ms; }
+@keyframes sv-pop { from { transform: translateY(-160%) scale(1.9); opacity: 0; } 50% { transform: none; opacity: 1; } 68% { transform: scale(1.45); } }
+@keyframes sv-ring { from { transform: scale(0.2); opacity: 0.95; } to { transform: scale(1.5); opacity: 0; } }
 .sv-main { width: min(100%, 34rem, 100dvh - 19rem); min-width: min(100%, 18rem); margin-inline: auto; }
 .sv-side { width: min(60%, 14rem); margin-inline: auto; }
 @media (orientation: landscape) and (max-height: 500px) {

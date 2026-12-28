@@ -24,6 +24,23 @@
 .lk-swatch { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.25rem; border-radius: 0.8rem; color: #fff; font-weight: 700; }
 .lk-swatch .lk-mark, .lk-now .lk-mark { position: static; }
 
+/* Bewegung: Rückseite für das Umdrehen, Ablagestapel, kleine Rückmeldungen */
+.lk-card::after { content: ''; position: absolute; inset: -3px; border: 3px solid #fff; border-radius: 0.55rem; background: repeating-linear-gradient(45deg, #33443f 0 6px, #3f554f 6px 12px); opacity: 0; pointer-events: none; }
+.lk-card[data-ok] { transition: transform 200ms ease, filter 200ms ease; }
+.lk-stage { display: grid; }
+.lk-stage > * { grid-area: 1 / 1; }
+.lk-table[data-hidden='true'] { visibility: hidden; }
+.lk-pile { display: grid; }
+.lk-lie { grid-area: 1 / 1; transform: rotate(var(--tilt)); }
+.lk-lie:last-child { z-index: 5; }
+.lk-seat { transition: border-color 250ms, background-color 250ms, color 250ms; }
+.lk-way { display: block; transition: transform 450ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.lk-way[data-back='true'] { transform: rotate(-180deg); }
+.lk-count, .lk-dot { animation: lk-pop 350ms ease-out; }
+@keyframes lk-pop { from { transform: scale(0.6); } 55% { transform: scale(1.25); } }
+.lk-pick { animation: lk-in 220ms ease-out; }
+@keyframes lk-in { from { transform: scale(0.9); opacity: 0; } }
+
 /* Tablet und PC: größere Karten. */
 @media (min-width: 640px) and (min-height: 501px) {
   .lk { --lk-w: 4.6rem; }

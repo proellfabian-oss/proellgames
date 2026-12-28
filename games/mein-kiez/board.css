@@ -1,17 +1,73 @@
-.mk-board { display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); gap: 2px; width: min(100%, 40rem, 100dvh - 17rem); min-width: min(100%, 18rem); aspect-ratio: 1; margin-inline: auto; }
-.mk-field { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; border-radius: 0.35rem; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+/* Kelim-Rahmen in Rot-Weiß und Türkis */
+.mk-frame { width: min(100%, 40rem, 100dvh - 17rem); min-width: min(100%, 18rem); margin-inline: auto; padding: 7px; border-radius: 0.8rem; background: repeating-linear-gradient(45deg, #b3262e 0 6px, #f6efe0 6px 8px, #1f7f86 8px 14px, #f6efe0 14px 16px); }
+.mk-board { display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); gap: 2px; aspect-ratio: 1; border-radius: 0.4rem; background: var(--bg); }
+.mk-field { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; border-radius: 0.35rem; background: color-mix(in srgb, var(--street, #d9a441) 14%, var(--surface)); border: 1px solid var(--line); overflow: hidden; transition: box-shadow 250ms; }
+.mk-field[data-corner='true'] { background: color-mix(in srgb, #c8202f 24%, var(--surface)); }
+.mk-field[data-here='true'] { box-shadow: inset 0 0 0 2px var(--muted); }
 .mk-field[data-open='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
 .mk-icon { font-size: clamp(0.95rem, 4.6vmin, 1.9rem); line-height: 1; }
-.mk-street { position: absolute; inset: 0 0 auto; height: 16%; }
-.mk-owner { position: absolute; inset: auto 0 0; height: 20%; display: flex; align-items: center; justify-content: center; gap: 2px; background: var(--mk); }
-.mk-owner > i { width: 4px; height: 4px; border-radius: 50%; background: #fff; }
-.mk-tokens { position: absolute; inset: 16% 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; pointer-events: none; }
-.mk-token { display: grid; place-items: center; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--mk); border: 2px solid #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.6); color: #fff; font-size: 0.65rem; font-weight: 800; line-height: 1; }
-.mk-tokens[data-many='true'] .mk-token { width: 0.8rem; height: 0.8rem; border-width: 1px; font-size: 0.55rem; }
-.mk-center { grid-area: 2 / 2 / 8 / 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.5rem; text-align: center; min-width: 0; overflow: hidden; }
+.mk-price { display: none; position: absolute; inset: auto 0 2px; font-size: 0.75rem; font-weight: 700; line-height: 1; text-align: center; }
+.mk-street { position: absolute; inset: 0 0 auto; height: 16%; background: var(--street); }
+.mk-owner { position: absolute; inset: auto 0 0; height: 24%; display: flex; align-items: center; justify-content: center; gap: 2px; background: var(--mk); animation: mk-up 450ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+/* Häuschen je Ausbaustufe, zuletzt ein goldener Palast mit Kuppel */
+.mk-owner > i { width: 7px; height: 7px; background: #fff; clip-path: polygon(50% 0, 100% 42%, 88% 42%, 88% 100%, 12% 100%, 12% 42%, 0 42%); animation: mk-pop 500ms ease-out; }
+.mk-owner > i[data-palace] { width: 18px; height: 9px; background: #ffd25e; clip-path: polygon(0 100%, 0 20%, 8% 0, 16% 20%, 16% 50%, 30% 50%, 36% 22%, 50% 0, 64% 22%, 70% 50%, 84% 50%, 84% 20%, 92% 0, 100% 20%, 100% 100%); }
+@keyframes mk-up { from { transform: translateY(100%); } }
+@keyframes mk-pop { from { transform: translateY(-250%) scale(1.8); opacity: 0; } 65% { transform: none; opacity: 1; } 80% { transform: scale(1.3, 0.7); } }
+
+/* Figuren laufen in einer eigenen Ebene über den Feldern */
+.mk-layer { grid-area: 1 / 1 / 9 / 9; position: relative; pointer-events: none; }
+.mk-piece { position: absolute; display: grid; place-items: center; width: calc((100% + 2px) / 8 - 2px); aspect-ratio: 1; transition: left var(--step) linear, top var(--step) linear, translate 200ms, scale 200ms; }
+.mk-piece[data-current='true'] { z-index: 2; }
+.mk-token { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff 0 40%, #f0e6d2); border: 3px solid var(--mk); box-shadow: 0 2px 4px rgb(0 0 0 / 0.55); font-size: 0.95rem; line-height: 1; }
+.mk-piece .mk-token { width: min(74%, 2.8rem); height: auto; aspect-ratio: 1; font-size: clamp(0.8rem, 3.4vmin, 1.45rem); }
+.mk-piece[data-hop='0'] .mk-token { animation: mk-hop-a var(--step) ease-in-out; }
+.mk-piece[data-hop='1'] .mk-token { animation: mk-hop-b var(--step) ease-in-out; }
+@keyframes mk-hop-a { 50% { transform: translateY(-40%) scale(1.12); } }
+@keyframes mk-hop-b { 50% { transform: translateY(-40%) scale(1.12); } }
+
+.mk-center { grid-area: 2 / 2 / 8 / 8; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.3rem; padding: 1rem 0.35rem 0.35rem; text-align: center; min-width: 0; overflow: hidden; border-radius: 0.4rem; background: linear-gradient(color-mix(in srgb, #5fb4d8 45%, var(--bg)), color-mix(in srgb, #f3b765 40%, var(--bg))); }
+.mk-center > * { position: relative; }
 .mk-center .dice { --die: 2.8rem; flex: none; }
+.mk-note { max-width: 100%; padding: 0.3rem 0.6rem; border-radius: 0.7rem; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); animation: mk-in 260ms ease-out; }
+.mk-card { border: 2px dashed #c8202f; animation: mk-turn 520ms ease-out; }
+@keyframes mk-in { from { transform: translateY(0.4rem); opacity: 0; } }
+@keyframes mk-turn { from { transform: perspective(30rem) rotateY(-100deg) scale(0.7); opacity: 0; } 70% { transform: perspective(30rem) rotateY(12deg) scale(1.03); opacity: 1; } }
+.mk-center .mk-scene { position: absolute; inset: auto 0 0; width: 100%; height: auto; }
+
+/* Leben im Grätzel. In kleinen Stufen statt 60-mal pro Sekunde, das schont den Akku. */
+.mk-wheel { animation: mk-spin 40s steps(360) infinite; }
+.mk-spit { transform-box: fill-box; transform-origin: center; animation: mk-spit 2.4s steps(12) infinite; }
+.mk-steam { animation: mk-steam 2.6s steps(14) infinite; }
+.mk-tram { animation: mk-tram 22s steps(260) infinite; }
+.mk-ferry { animation: mk-ferry 14s steps(60) infinite alternate; }
+.mk-cloud { opacity: 0.8; }
+.mk-tail { transform-box: fill-box; transform-origin: 0 100%; animation: mk-tail 1.6s steps(10) infinite alternate; }
+@keyframes mk-spin { to { transform: rotate(360deg); } }
+@keyframes mk-spit { 50% { transform: scaleX(0.72); } }
+@keyframes mk-steam { from { transform: translateY(3px); opacity: 0; } 40% { opacity: 0.9; } to { transform: translateY(-6px); opacity: 0; } }
+@keyframes mk-tram { from { transform: translateX(-45px); } 60%, to { transform: translateX(250px); } }
+@keyframes mk-ferry { from { transform: translateX(-12px); } to { transform: translateX(14px); } }
+@keyframes mk-tail { to { transform: rotate(18deg); } }
+
+/* Geld: zählt hoch oder runter, die Änderung steigt auf */
+.mk-money { position: relative; }
+.mk-delta { position: absolute; right: calc(100% + 0.25rem); top: 0; padding: 0 0.35rem; border-radius: 0.5rem; background: #2c7844; color: #fff; font-size: 0.85rem; white-space: nowrap; opacity: 0; pointer-events: none; animation: mk-delta 1.7s ease-out; }
+.mk-delta[data-minus='true'] { background: #b3421f; }
+@keyframes mk-delta { from { transform: translateY(0.8rem) scale(0.7); opacity: 0; } 18%, 70% { transform: none; opacity: 1; } to { transform: translateY(-0.8rem); opacity: 0; } }
+
 .mk-p0 { --mk: #b3421f; } .mk-p1 { --mk: #1f6fa8; } .mk-p2 { --mk: #2c7844; } .mk-p3 { --mk: #7d4a9c; } .mk-p4 { --mk: #8a6410; } .mk-p5 { --mk: #44504c; }
+@media (min-width: 640px) and (min-height: 501px) {
+  .mk-price { display: block; }
+  .mk-icon { margin-top: -0.2rem; }
+  .mk-center .dice { --die: 3.6rem; }
+  .mk-note { padding: 0.6rem 1rem; }
+  .mk-center { gap: 0.8rem; padding-top: 1.4rem; }
+  .mk-owner > i { width: 11px; height: 11px; } .mk-owner > i[data-palace] { width: 30px; height: 14px; }
+}
 @media (orientation: landscape) and (max-height: 500px) {
   .mk { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1rem; align-items: start; }
-  .mk-board { width: calc(100dvh - 4rem); min-width: 0; margin: 0; }
+  .mk-frame { width: calc(100dvh - 4rem); min-width: 0; margin: 0; padding: 4px; }
+  .mk-center .dice { --die: 2.1rem; }
+  .mk-center { gap: 0.1rem; padding: 0.7rem 0.15rem 0.15rem; }
 }

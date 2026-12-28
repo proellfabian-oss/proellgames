@@ -20,6 +20,10 @@ export interface State {
   phase: 'roll' | 'buy' | 'expand' | 'over';
   dice: [number, number] | null;
   rolls: number;
+  /** Trinkgeld-Glas: Zahlungen an die Bank landen hier. Fehlt in Partien aus Version 1.1. */
+  pot?: number;
+  /** Gelaufene Felder des letzten Wurfs, 0 nach einer Entscheidung */
+  moved?: number;
   /** Neueste Meldung zuletzt */
   log: string[];
 }
@@ -68,11 +72,12 @@ function pay(state: State, id: string, amount: number, to: string | null, ctx: G
     const gain = Math.floor(shopValue(state, cheapest) / 2);
     state.money[id]! += gain;
     delete state.shops[cheapest];
-    say(state, `${name} muss ${FIELDS[cheapest]!.name} für ${gain} Taler verkaufen.`);
+    say(state, `${name} muss ${FIELDS[cheapest]!.name} für ${gain} Schilira verkaufen.`);
   }
   const paid = Math.min(state.money[id]!, amount);
   state.money[id]! -= paid;
   if (to) state.money[to]! += paid;
+  else state.pot = (state.pot ?? 0) + paid;
   if (paid < amount) {
     leaveGame(state, id);
     say(state, `${name} ist pleite und scheidet aus.`);
@@ -100,7 +105,7 @@ function endTurn(state: State, ctx: GameContext) {
     if (state.out.includes(id)) continue;
     if (state.pausing.includes(id)) {
       state.pausing = state.pausing.filter((p) => p !== id);
-      say(state, `${names(ctx)(id)} steht noch an der Baustelle und setzt aus.`);
+      say(state, `${names(ctx)(id)} trinkt noch ein Glas Tee und setzt aus.`);
       continue;
     }
     state.phase = 'roll';
@@ -111,9 +116,10 @@ function endTurn(state: State, ctx: GameContext) {
 function step(state: State, id: string, steps: number, ctx: GameContext) {
   const to = state.position[id]! + steps;
   state.position[id] = to % FIELDS.length;
+  state.moved = (state.moved ?? 0) + steps;
   if (to >= FIELDS.length) {
     state.money[id]! += LAP_BONUS;
-    say(state, `${names(ctx)(id)} kommt am Straßenfest vorbei: +${LAP_BONUS} Taler.`);
+    say(state, `${names(ctx)(id)} tanzt am Kirtag-Bayram vorbei: +${LAP_BONUS} Schilira.`);
   }
 }
 
@@ -133,7 +139,7 @@ function land(state: State, id: string, ctx: GameContext) {
         say(state, `${name(id)} kann sich ${field.name} nicht leisten.`);
       } else if (shop.owner !== id) {
         const rent = rentOf(state, at);
-        say(state, `${name(id)} zahlt ${rent} Taler Miete für ${field.name} an ${name(shop.owner)}.`);
+        say(state, `${name(id)} zahlt ${rent} Schilira Miete für ${field.name} an ${name(shop.owner)}.`);
         pay(state, id, rent, shop.owner, ctx);
       } else if (shop.level < MAX_LEVEL && state.money[id]! >= expandCost(at)) {
         state.phase = 'expand';
@@ -143,28 +149,35 @@ function land(state: State, id: string, ctx: GameContext) {
     }
     case 'baustelle':
       state.pausing.push(id);
-      say(state, `${name(id)} hängt an der Baustelle fest.`);
+      say(state, `${name(id)} wird auf Tee eingeladen und kommt nicht mehr weg.`);
       break;
     case 'nachtbus':
-      say(state, `${name(id)} nimmt den Nachtbus.`);
+      say(state, `${name(id)} steigt in die Dolmuş-Bim.`);
       step(state, id, FIELDS.length - at, ctx);
       break;
     case 'nebenkosten': {
       const cost = ownedBy(state, id).reduce((n, f) => n + 20 * (1 + state.shops[f]!.level), 0);
-      say(state, `${name(id)} zahlt ${cost} Taler Nebenkosten.`);
+      say(state, `${name(id)} zahlt ${cost} Schilira am Magistrat.`);
       pay(state, id, cost, null, ctx);
       break;
     }
     case 'flohmarkt': {
       const gain = (state.dice![0] + state.dice![1]) * 10;
       state.money[id]! += gain;
-      say(state, `${name(id)} verdient ${gain} Taler auf dem Flohmarkt.`);
+      say(state, `${name(id)} feilscht am Flohbasar und bekommt ${gain} Schilira.`);
+      break;
+    }
+    case 'park': {
+      const tips = state.pot ?? 0;
+      state.money[id]! += tips;
+      state.pot = 0;
+      say(state, tips > 0 ? `${name(id)} leert im Schanigarten das Trinkgeld-Glas: +${tips} Schilira.` : `${name(id)} sitzt im Schanigarten. Das Trinkgeld-Glas ist leer.`);
       break;
     }
     case 'funk': {
       const news = NEWS[Math.floor(ctx.random() * NEWS.length)]!;
       const amount = news.money ?? news.each;
-      say(state, `Kiezfunk für ${name(id)}: ${news.text}${amount ? ` (${amount > 0 ? '+' : ''}${amount}${news.each ? ' pro Person' : ''})` : ''}`);
+      say(state, `Tratschfunk für ${name(id)}: ${news.text}${amount ? ` (${amount > 0 ? '+' : ''}${amount}${news.each ? ' pro Person' : ''})` : ''}`);
       const others = state.order.filter((o) => o !== id && !state.out.includes(o));
       if (news.money) {
         if (news.money > 0) state.money[id]! += news.money;
@@ -191,12 +204,13 @@ export const meinKiez: GameDefinition<State, Move, View> = {
   meta: {
     id: 'mein-kiez',
     name: 'Monopoly',
-    description: 'Läden kaufen, ausbauen und Miete kassieren.',
+    description: 'Wien trifft Istanbul: Läden kaufen, ausbauen und Miete kassieren.',
     rules: [
-      `Alle starten mit ${START_MONEY} Talern. Würfle und zieh mit zwei Würfeln durch das Viertel. Am Straßenfest gibt es jedes Mal ${LAP_BONUS} Taler.`,
+      `Alle starten mit ${START_MONEY} Schilira. Würfle und zieh mit zwei Würfeln durch das Grätzel. Am Kirtag-Bayram gibt es jedes Mal ${LAP_BONUS} Schilira.`,
       'Landest du auf einem freien Laden, kannst du ihn kaufen. Landest du auf einem fremden, zahlst du Miete.',
       `Landest du auf deinem eigenen Laden, kannst du ihn ausbauen, bis zu ${MAX_LEVEL}-mal. Das erhöht die Miete stark.`,
       'Gehört dir eine ganze Straße (drei Läden einer Farbe), verdoppelt sich dort die Miete.',
+      'Strafen und Gebühren wandern ins Trinkgeld-Glas. Wer im Schanigarten landet, bekommt alles daraus.',
       'Reicht dein Geld nicht, werden deine billigsten Läden zum halben Wert verkauft. Hast du keine mehr, scheidest du aus.',
       `Nach ${ROUNDS} Runden gewinnt das größte Vermögen: Geld plus Wert der Läden. Tippe auf ein Feld, um Preis und Miete zu sehen.`,
     ],
@@ -217,6 +231,8 @@ export const meinKiez: GameDefinition<State, Move, View> = {
     phase: 'roll',
     dice: null,
     rolls: 0,
+    pot: 0,
+    moved: 0,
     log: [],
   }),
 
@@ -230,12 +246,14 @@ export const meinKiez: GameDefinition<State, Move, View> = {
       const die = () => 1 + Math.floor(ctx.random() * 6);
       state.dice = [die(), die()];
       state.rolls++;
+      state.moved = 0;
       step(state, playerId, state.dice[0] + state.dice[1], ctx);
       land(state, playerId, ctx);
       return { ok: true, state };
     }
     if (state.phase !== 'buy' && state.phase !== 'expand') return { ok: false, error: 'Würfle zuerst.' };
     if (type !== 'skip' && type !== state.phase) return { ok: false, error: 'Das geht hier nicht.' };
+    state.moved = 0;
     if (type === 'buy') {
       state.money[playerId]! -= priceOf(at);
       state.shops[at] = { owner: playerId, level: 0 };
@@ -265,7 +283,8 @@ export const meinKiez: GameDefinition<State, Move, View> = {
     return { winners: alive.filter((r) => r.score === alive[0]!.score).map((r) => r.playerId), ranking };
   },
 
-  botPace: 1.8,
+  /** Warten, bis Würfel und Figur angekommen sind; Tratsch braucht etwas Lesezeit. */
+  botPace: ({ moved, log }) => (moved ? 2 + moved * 0.28 + (log.at(-1)?.startsWith('Tratschfunk') ? 1.5 : 0) : 1.4),
   bot(view, playerId, { random, level }) {
     if (view.order[view.turn] !== playerId || view.phase === 'over') return null;
     if (view.phase === 'roll') return { type: 'roll' };

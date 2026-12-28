@@ -68,8 +68,8 @@ export interface GameDefinition<State, Move, View> {
   onTimer?(state: State, ctx: GameContext): State;
   /** Jemand hat den Raum verlassen. Ohne diese Funktion wird das Spiel abgebrochen. */
   onPlayerLeft?(state: State, playerId: string, ctx: GameContext): State;
-  /** Pause der Bots als Vielfaches der üblichen, z. B. damit Würfel ausrollen können. Standard: 1. */
-  botPace?: number;
+  /** Pause der Bots als Vielfaches der üblichen (rund 0,7 s), z. B. damit Würfel ausrollen und Figuren ankommen. Auch je Spielstand. Standard: 1. */
+  botPace?: number | ((state: State) => number);
   /**
    * Zug eines Bots, oder null, wenn er gerade nichts zu tun hat. Ohne diese Funktion gibt es keine Bots.
    * Der Bot bekommt nur seine eigene Ansicht und kann deshalb nicht schummeln.
@@ -81,7 +81,7 @@ export interface GameDefinition<State, Move, View> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyGame = GameDefinition<any, any, any>;
 
-export type SoundName = 'place' | 'dice' | 'turn' | 'win' | 'lose' | 'draw' | 'error';
+export type SoundName = 'place' | 'step' | 'coin' | 'dice' | 'turn' | 'win' | 'lose' | 'draw' | 'error';
 
 /** Eigenschaften, die jede Spieloberfläche von der Plattform erhält. */
 export interface GameBoardProps<View, Move> {

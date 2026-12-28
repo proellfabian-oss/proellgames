@@ -1,0 +1,2 @@
+/* Bild, das über den Tisch fliegt (siehe fly) */
+.fly { position: fixed !important; z-index: 50; margin: 0; pointer-events: none; }

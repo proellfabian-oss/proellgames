@@ -1,13 +1,14 @@
 import type { GameBoardProps } from '@spiele/game-sdk';
 import { t } from '@spiele/game-sdk/i18n';
+import { fly, useFlip } from '@spiele/game-sdk/motion';
 import { useEffect, useRef, useState } from 'react';
 import './board.css';
 import { ends, type Move, type Side, sides, type Tile, type View } from './logic.ts';
 
 const pips: number[][] = [[], [4], [2, 6], [2, 4, 6], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const Half = ({ n }: { n: number }) => <i>{Array.from({ length: 9 }, (_, i) => <b key={i} data-on={pips[n]!.includes(i)} />)}</i>;
-const TileFace = ({ tile, end }: { tile: Tile; end?: boolean }) => (
-  <span className={`dm-tile ${end ? 'dm-end' : ''}`} role="img" aria-label={t('{a} und {b}', { a: tile.a, b: tile.b })}><Half n={tile.a} /><Half n={tile.b} /></span>
+const TileFace = ({ tile, end, from }: { tile: Tile; end?: boolean; from: string | undefined }) => (
+  <span data-flip={tile.id} data-from={from} className={`dm-tile ${end ? 'dm-end' : ''}`} role="img" aria-label={t('{a} und {b}', { a: tile.a, b: tile.b })}><Half n={tile.a} /><Half n={tile.b} /></span>
 );
 
 export default function Board({ view, players, you, result, sendMove, playSound }: GameBoardProps<View, Move>) {
@@ -18,6 +19,18 @@ export default function Board({ view, players, you, result, sendMove, playSound 
   const hand = view.hand ?? [];
   const stuck = myTurn && hand.every((tile) => sides(tile, view.line).length === 0);
   const { left, right } = ends(view.line);
+
+  const root = useRef<HTMLDivElement>(null);
+  useFlip(root);
+  const counted = useRef<Record<string, number>>({});
+  useEffect(() => {
+    let n = 0;
+    for (const [id, count] of Object.entries(view.counts)) {
+      const more = Math.min(4, count - (counted.current[id] ?? 0));
+      for (let i = 0; i < more && id !== you; i++) fly(root.current, 'stock', id, 'dm-back', n++ * 90);
+    }
+    counted.current = view.counts;
+  }, [view.counts, you]);
 
   const length = useRef(view.line.length);
   useEffect(() => {
@@ -43,11 +56,11 @@ export default function Board({ view, players, you, result, sendMove, playSound 
   }[last.action], { name: name(last.by) });
 
   return (
-    <div className="dm">
+    <div className="dm" ref={root}>
       <div>
         <ul className="mb-2 flex flex-wrap justify-center gap-1.5">
           {view.order.map((id) => (
-            <li key={id} aria-current={(!result && id === current) || undefined} className={`flex max-w-44 items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 ${!result && id === current ? 'border-accent bg-surface' : 'border-line text-muted'}`}>
+            <li key={id} data-spot={id} aria-current={(!result && id === current) || undefined} className={`flex max-w-44 items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 ${!result && id === current ? 'border-accent bg-surface' : 'border-line text-muted'}`}>
               <span className="truncate font-semibold">{name(id)}</span>
               <span className="font-display font-bold">{view.counts[id]}</span>
               {view.pips && <span className="text-sm">{t('({n} Augen)', { n: view.pips[id]! })}</span>}
@@ -55,10 +68,10 @@ export default function Board({ view, players, you, result, sendMove, playSound 
           ))}
         </ul>
         <div className="dm-line" role="group" aria-label={t('Kette, offene Enden {a} und {b}', { a: left, b: right })}>
-          {view.line.map((tile, i) => <TileFace key={tile.id} tile={tile} end={i === 0 || i === view.line.length - 1} />)}
+          {view.line.map((tile, i) => <TileFace key={tile.id} tile={tile} end={i === 0 || i === view.line.length - 1} from={view.last?.by} />)}
         </div>
         <p className="mt-2 mb-2 min-h-6 text-center text-muted" aria-live="polite">
-          {story} {!result && <strong className={myTurn ? 'text-text' : ''}>{myTurn ? t('Du bist dran.') : t('{name} ist dran.', { name: name(current) })}</strong>} {t('Vorrat: {n}', { n: view.stock })}
+          {story} {!result && <strong className={myTurn ? 'text-text' : ''}>{myTurn ? t('Du bist dran.') : t('{name} ist dran.', { name: name(current) })}</strong>} <span className="whitespace-nowrap"><span className="dm-back dm-stock" data-spot="stock" aria-hidden="true" /> {t('Vorrat: {n}', { n: view.stock })}</span>
         </p>
       </div>
       {view.hand && (
@@ -79,7 +92,7 @@ export default function Board({ view, players, you, result, sendMove, playSound 
               const ok = myTurn && sides(tile, view.line).length > 0;
               return (
                 <button key={tile.id} type="button" data-ok={ok} aria-disabled={myTurn && !ok} aria-pressed={tile.id === picked} aria-label={t('Stein {a} und {b}', { a: tile.a, b: tile.b })} className={tile.id === picked ? 'bg-accent' : ''} onClick={() => ok && play(tile)}>
-                  <TileFace tile={tile} />
+                  <TileFace tile={tile} from="stock" />
                 </button>
               );
             })}

@@ -145,6 +145,7 @@ export const domino: GameDefinition<State, Move, View> = {
 
   getResult: (state) => state.winners && { winners: state.winners },
 
+  botPace: 1.4,
   bot(view, playerId, { random, level }) {
     if (view.order[view.turn] !== playerId || !view.hand) return null;
     const options = view.hand.filter((t) => sides(t, view.line).length > 0);

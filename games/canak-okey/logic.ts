@@ -208,7 +208,7 @@ export const canakOkey: GameDefinition<State, Move, View> = {
     return { winners: ranking.filter((r) => r.score === ranking[0]!.score).map((r) => r.playerId), ranking };
   },
 
-  botPace: 1.3,
+  botPace: 1.5,
   bot: botMove,
 
   // Ohne onPlayerLeft: Okey geht nur zu viert. Verlässt jemand den Raum, endet das Spiel in der Lobby.

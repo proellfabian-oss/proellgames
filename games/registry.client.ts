@@ -1,4 +1,6 @@
 import type { GameClient } from '@spiele/game-sdk';
+import { texts as blackjackTexts } from './blackjack/texts.ts';
+import blackjackThumb from './blackjack/thumbnail.svg';
 import { texts as okeyTexts } from './canak-okey/texts.ts';
 import okeyThumb from './canak-okey/thumbnail.svg';
 import { texts as dominoTexts } from './domino/texts.ts';
@@ -15,6 +17,8 @@ import { texts as stadtLandFlussTexts } from './stadt-land-fluss/texts.ts';
 import stadtLandFlussThumb from './stadt-land-fluss/thumbnail.svg';
 import { texts as vierGewinntTexts } from './vier-gewinnt/texts.ts';
 import vierGewinntThumb from './vier-gewinnt/thumbnail.svg';
+import { texts as zeichnenTexts } from './zeichnen-raten/texts.ts';
+import zeichnenThumb from './zeichnen-raten/thumbnail.svg';
 
 /** Zentrale Liste der Spieloberflächen (Browser). Der Schlüssel ist die Spiel-ID. */
 export const gameClients: Record<string, GameClient> = {
@@ -26,4 +30,6 @@ export const gameClients: Record<string, GameClient> = {
   domino: { thumbnail: dominoThumb, texts: dominoTexts, load: () => import('./domino/Board.tsx') },
   'mein-kiez': { thumbnail: kiezThumb, texts: kiezTexts, load: () => import('./mein-kiez/Board.tsx') },
   'canak-okey': { thumbnail: okeyThumb, texts: okeyTexts, load: () => import('./canak-okey/Board.tsx') },
+  'zeichnen-raten': { thumbnail: zeichnenThumb, texts: zeichnenTexts, load: () => import('./zeichnen-raten/Board.tsx') },
+  blackjack: { thumbnail: blackjackThumb, texts: blackjackTexts, load: () => import('./blackjack/Board.tsx') },
 };

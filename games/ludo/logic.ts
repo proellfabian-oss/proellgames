@@ -133,7 +133,8 @@ export const ludo: GameDefinition<State, Move, View> = {
   viewFor: (state) => ({ ...state, movable: movable(state) }),
   getResult: (state) => (state.winner ? { winners: [state.winner] } : null),
 
-  botPace: 1.8,
+  /** Nach einem Zug warten, bis die Figur gelaufen und eine geschlagene zu Hause ist, sonst bis der Würfel liegt. */
+  botPace: ({ last, dice }) => (last && !last.stuck && dice === null ? 0.7 + last.roll * 0.38 + (last.captured ? 1 : 0) : 1.8),
   bot(view, playerId, { random, level }) {
     if (view.order[view.turn] !== playerId) return null;
     if (view.dice === null) return { type: 'roll' };

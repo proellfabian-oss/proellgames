@@ -239,6 +239,7 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
 
   getResult: (state) => (state.winner ? { winners: [state.winner] } : null),
 
+  botPace: 1.6,
   bot(view, playerId, { random, level }) {
     if (view.order[view.turn] !== playerId || !view.hand) return null;
     const hand = view.hand;

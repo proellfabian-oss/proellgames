@@ -82,7 +82,8 @@ export class Engine {
   }
 
   botPace(running: RunningGame): number {
-    return this.get(running.gameId).botPace ?? 1;
+    const pace = this.get(running.gameId).botPace ?? 1;
+    return typeof pace === 'function' ? pace(running.state) : pace;
   }
 
   /** null = Der Bot hat gerade nichts zu tun. */
