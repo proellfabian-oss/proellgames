@@ -10,6 +10,8 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false # wird beim Anlegen abgefragt
+      - key: ADMIN_PASSWORD
+        sync: false # öffnet das Admin-Panel in den Einstellungen
       - key: PORT
         value: "3000"
       - key: TRUST_PROXY

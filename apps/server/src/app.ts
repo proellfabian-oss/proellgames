@@ -10,6 +10,8 @@ import type { Db } from './db/db.ts';
 import { RateLimiter } from './realtime/rate-limit.ts';
 import { createRealtime } from './realtime/realtime.ts';
 import { SESSION_DAYS, Sessions } from './sessions/sessions.ts';
+import { adminRoutes } from './stats/admin.ts';
+import { Stats } from './stats/stats.ts';
 
 const COOKIE = 'spiele_session';
 
@@ -23,12 +25,16 @@ export interface AppOptions {
   pingMs?: number;
   /** Denkpause der Bots. */
   botDelayMs?: number;
+  /** Öffnet das Admin-Panel. Ohne Passwort bleibt es zu. */
+  adminPassword?: string;
 }
 
-export async function createApp({ db, games, webDir, trustProxy = false, secureCookie = false, pingMs, botDelayMs }: AppOptions) {
+export async function createApp({ db, games, webDir, trustProxy = false, secureCookie = false, pingMs, botDelayMs, adminPassword }: AppOptions) {
   // Genau einem Proxy vertrauen: Es zählt der letzte Eintrag, den dieser selbst angehängt hat.
   const app = Fastify({ trustProxy: trustProxy ? (_address, hop) => hop === 0 : false, bodyLimit: 16 * 1024 });
   const sessions = new Sessions(db);
+  const stats = new Stats(db);
+  const startedAt = Date.now();
   const requests = new RateLimiter(60, 5);
   const newSessions = new RateLimiter(20, 20 / 3600);
   await app.register(cookie);
@@ -64,12 +70,19 @@ export async function createApp({ db, games, webDir, trustProxy = false, secureC
     });
   });
 
+  app.addHook('onResponse', async (req, reply) => {
+    // Die Erreichbarkeitsprüfung des Hosters ist kein Besuch.
+    if (!/^(Render|kube-probe|Wget)/i.test(req.headers['user-agent'] ?? '')) stats.request(reply.statusCode, Number(reply.getHeader('content-length')) || 0);
+  });
+
   app.get('/api/health', async () => {
     await db.query('SELECT 1');
     return { ok: true };
   });
 
   app.get('/api/me', async (req, reply) => {
+    // Wird bei jedem Öffnen der Seite genau einmal gerufen. Suchmaschinen und Prüfprogramme kommen selten bis hierher.
+    stats.visit(req.ip, req.headers['user-agent'] ?? '').catch((err) => console.error('Besuch nicht gezählt:', err.message));
     const session = await sessions.find(req.cookies[COOKIE]);
     if (session) setSession(reply, req.cookies[COOKIE]!); // Laufzeit verlängern
     return { name: session?.name ?? null };
@@ -92,6 +105,8 @@ export async function createApp({ db, games, webDir, trustProxy = false, secureC
     return { name };
   });
 
+  const pruneAdmin = adminRoutes(app, stats, adminPassword, () => ({ ...realtime.live(), startedAt, memoryMb: Math.round(process.memoryUsage().rss / 1e6) }));
+
   if (webDir && existsSync(webDir)) {
     await app.register(fastifyStatic, {
       root: webDir,
@@ -113,6 +128,7 @@ export async function createApp({ db, games, webDir, trustProxy = false, secureC
     db,
     games,
     sessions,
+    stats,
     pingMs,
     botDelayMs,
     readToken: (req: IncomingMessage) => app.parseCookie(req.headers.cookie ?? '')[COOKIE],
@@ -125,6 +141,8 @@ export async function createApp({ db, games, webDir, trustProxy = false, secureC
   const purge = setInterval(() => {
     newSessions.prune();
     requests.prune();
+    pruneAdmin();
+    stats.purge().catch((err) => console.error('Aufräumen fehlgeschlagen:', err));
     sessions.purge().catch((err) => console.error('Aufräumen fehlgeschlagen:', err));
   }, 60 * 60 * 1000);
 
@@ -134,6 +152,7 @@ export async function createApp({ db, games, webDir, trustProxy = false, secureC
       clearInterval(purge);
       await realtime.close();
       await app.close();
+      await stats.close();
     },
   };
 }

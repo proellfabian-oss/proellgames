@@ -10,6 +10,7 @@ import { UserError } from '../errors.ts';
 import { type Room, Rooms } from '../rooms/rooms.ts';
 import { RoomStore } from '../rooms/store.ts';
 import type { Session, Sessions } from '../sessions/sessions.ts';
+import type { Stats } from '../stats/stats.ts';
 import { RateLimiter } from './rate-limit.ts';
 
 interface SocketData {
@@ -25,6 +26,7 @@ interface Options {
   db: Db;
   games: AnyGame[];
   sessions: Sessions;
+  stats: Stats;
   readToken(req: IncomingMessage): string | undefined;
   clientIp(req: IncomingMessage): string;
   pingMs?: number;
@@ -35,7 +37,7 @@ interface Options {
 const MAX_SOCKETS_PER_IP = 60;
 
 /** Verbindet Sockets mit Raumverwaltung und Chat. Enthält selbst keine Regeln. */
-export async function createRealtime({ http, db, games, sessions, readToken, clientIp, pingMs = 10_000, botDelayMs }: Options) {
+export async function createRealtime({ http, db, games, sessions, stats, readToken, clientIp, pingMs = 10_000, botDelayMs }: Options) {
   const io = new Server<DefaultEventsMap, ServerEvents, DefaultEventsMap, SocketData>(http, {
     maxHttpBufferSize: 32 * 1024,
     pingInterval: pingMs,
@@ -69,6 +71,9 @@ export async function createRealtime({ http, db, games, sessions, readToken, cli
         io.in(target).socketsLeave([target, room.id]);
       }
     },
+    created: () => stats.count('rooms'),
+    started: (game) => stats.started(game),
+    finished: (game) => stats.finished(game),
   }, botDelayMs);
   await rooms.load();
 
@@ -142,7 +147,9 @@ export async function createRealtime({ http, db, games, sessions, readToken, cli
     on('room:enter', ({ code }) => {
       if (!failedJoins.allows(ip)) throw new UserError('Zu viele Fehlversuche. Warte eine Minute.');
       if (!rooms.exists(code)) failedJoins.take(ip);
-      return attach(rooms.enter(code, session));
+      const entered = rooms.enter(code, session);
+      stats.seen(me, session.name);
+      return attach(entered);
     });
     on('room:leave', () => rooms.leave(room(), me));
     on('room:kick', ({ playerId }) => rooms.kick(room(), me, playerId));
@@ -158,6 +165,7 @@ export async function createRealtime({ http, db, games, sessions, readToken, cli
     on('chat:send', ({ text }) => {
       const r = room();
       io.to(r.id).emit('chat:message', chat.send(r, me, text));
+      stats.count('messages');
     });
     socket.on('disconnect', detach);
   });
@@ -169,6 +177,7 @@ export async function createRealtime({ http, db, games, sessions, readToken, cli
 
   return {
     games: engine.list(),
+    live: () => ({ ...rooms.summary(), online: new Set([...io.sockets.sockets.values()].map((s) => s.data.session.playerId)).size }),
     async close() {
       clearInterval(sweep);
       await io.close();

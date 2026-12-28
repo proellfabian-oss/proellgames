@@ -41,6 +41,10 @@ export interface RoomEvents {
   changed(room: Room): void;
   /** Diese Personen gehören nicht mehr zum Raum. */
   removed(room: Room, playerIds: string[], reason: string): void;
+  /** Nur für die Statistik */
+  created?(room: Room): void;
+  started?(game: RunningGame): void;
+  finished?(game: RunningGame): void;
 }
 
 /** Raumverwaltung. Kennt weder Sockets noch einzelne Spiele. */
@@ -99,6 +103,7 @@ export class Rooms {
     this.byCode.set(code, room.id);
     if (withBot) this.pushBot(room);
     this.commit(room);
+    this.events.created?.(room);
     return room;
   }
 
@@ -121,6 +126,11 @@ export class Rooms {
     this.assertHost(room, hostId);
     room.scores = {};
     this.commit(room);
+  }
+
+  summary(): { rooms: number; games: number } {
+    const all = [...this.rooms.values()].filter((r) => r.members.some(isOnlineHuman));
+    return { rooms: all.length, games: all.filter((r) => r.game && !r.game.result).length };
   }
 
   exists(code: string): boolean {
@@ -198,6 +208,7 @@ export class Rooms {
     }
     if (players.some((m) => m.offlineSince !== null)) throw new UserError('Alle Mitspieler müssen online sein.');
     this.setGame(room, this.engine.start(room.selectedGameId, players.map(({ id, name, bot }) => (bot ? { id, name, bot } : { id, name }))));
+    this.events.started?.(room.game!);
   }
 
   move(room: Room, playerId: string, move: unknown): void {
@@ -217,6 +228,7 @@ export class Rooms {
       throw new UserError('Es sind nicht mehr alle da. Startet aus der Lobby neu.');
     }
     this.setGame(room, this.engine.restart(game));
+    this.events.started?.(room.game!);
   }
 
   endGame(room: Room, hostId: string): void {
@@ -318,6 +330,7 @@ export class Rooms {
 
   private setGame(room: Room, game: RunningGame | null): void {
     if (game?.result && !(room.game?.result && room.game.round === game.round)) {
+      this.events.finished?.(game);
       const { winners } = game.result;
       for (const { id } of game.players) {
         const member = room.members.find((m) => m.id === id);

@@ -49,6 +49,20 @@ const migrations: string[][] = [
     )`,
     `CREATE INDEX messages_room ON messages (room_id, seq)`,
   ],
+  [
+    // Statistik für das Admin-Panel
+    `CREATE TABLE daily_counts (day text NOT NULL, key text NOT NULL, n bigint NOT NULL, PRIMARY KEY (day, key))`,
+    `CREATE TABLE visitors (day text NOT NULL, print text NOT NULL, PRIMARY KEY (day, print))`,
+    `CREATE TABLE player_stats (
+      player_id text PRIMARY KEY,
+      name text NOT NULL,
+      games int NOT NULL,
+      wins int NOT NULL,
+      first_seen bigint NOT NULL,
+      last_seen bigint NOT NULL
+    )`,
+    `CREATE TABLE player_games (player_id text NOT NULL, game_id text NOT NULL, games int NOT NULL, wins int NOT NULL, PRIMARY KEY (player_id, game_id))`,
+  ],
 ];
 
 async function migrated(db: Db): Promise<Db> {

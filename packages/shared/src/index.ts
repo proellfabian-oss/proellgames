@@ -105,6 +105,20 @@ export interface ChatMessage {
   at: number;
 }
 
+/** Auswertung für das Admin-Panel */
+export interface AdminStats {
+  live: { online: number; rooms: number; games: number; startedAt: number; memoryMb: number };
+  /** Erster Tag mit Aufzeichnung */
+  since: string | null;
+  /** Ältester Tag zuerst, Tage nach Wiener Zeit */
+  days: { day: string; visits: number; visitors: number; rooms: number; games: number; messages: number; requests: number; bytes: number; errors: number }[];
+  /** Besuche je Stunde des Tages */
+  hours: number[];
+  devices: { phone: number; tablet: number; desktop: number };
+  games: { gameId: string; started: number; finished: number }[];
+  players: { id: string; name: string; games: number; wins: number; first: number; last: number; byGame: { gameId: string; games: number; wins: number }[] }[];
+}
+
 export interface ServerEvents {
   'room:state': (room: RoomView) => void;
   'room:closed': (info: { reason: string }) => void;

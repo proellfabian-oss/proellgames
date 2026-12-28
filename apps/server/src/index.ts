@@ -15,6 +15,7 @@ const app = await createApp({
   db,
   games,
   webDir: join(root, 'apps/web/dist'),
+  adminPassword: env.ADMIN_PASSWORD || undefined,
   trustProxy: env.TRUST_PROXY === 'true',
   secureCookie: env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : production,
 });
