@@ -37,7 +37,7 @@ export default function Board({ view: live, players, you, result, sendMove, play
   const alive = view.order.filter((id) => !view.out.includes(id) && at[id] !== undefined);
   const field = view.position[current]!;
   const shown = open ?? (deciding ? field : null);
-  const latest = view.log.at(-1) ?? 'Servus und Merhaba im Grätzel!';
+  const latest = view.log.at(-1) ?? 'Servus und Merhaba in Linz!';
   const total = rolled.dice ? rolled.dice[0] + rolled.dice[1] : 0;
   const moving = current === you ? t('Du ziehst {n} Felder weiter …', { n: total }) : t('{name} zieht {n} Felder weiter …', { name: name(current), n: total });
 
@@ -199,7 +199,7 @@ function Details({ view, field, you, name }: { view: View; field: number; you: s
           <>
             {shop.owner === you ? t('Gehört dir') : t('Gehört {name}', { name: name(shop.owner) })}
             {` · ${t(LEVEL_NAMES[shop.level]!)}`}
-            <br />{t('Miete:')} <b>{rentOf(view, field)}</b>{ownsStreet(view, shop.owner, f.street) && ` ${t('(ganze Straße)')}`}
+            <br />{t('Miete:')} <b>{rentOf(view, field)}</b>{ownsStreet(view, shop.owner, f.street) && ` ${t('(alle drei Läden)')}`}
           </>
         ) : (
           <>{t('Preis:')} <b>{street.price}</b></>

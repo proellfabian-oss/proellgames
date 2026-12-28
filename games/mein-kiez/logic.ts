@@ -119,7 +119,7 @@ function step(state: State, id: string, steps: number, ctx: GameContext) {
   state.moved = (state.moved ?? 0) + steps;
   if (to >= FIELDS.length) {
     state.money[id]! += LAP_BONUS;
-    say(state, `${names(ctx)(id)} tanzt am Kirtag-Bayram vorbei: +${LAP_BONUS} Schilira.`);
+    say(state, `${names(ctx)(id)} tanzt am Urfahraner Markt vorbei: +${LAP_BONUS} Schilira.`);
   }
 }
 
@@ -144,34 +144,34 @@ function land(state: State, id: string, ctx: GameContext) {
       } else if (shop.level < MAX_LEVEL && state.money[id]! >= expandCost(at)) {
         state.phase = 'expand';
         return;
-      } else say(state, `${name(id)} schaut bei ${field.name} nach dem Rechten.`);
+      } else say(state, `${name(id)} schaut im eigenen Laden vorbei: ${field.name}.`);
       break;
     }
     case 'baustelle':
       state.pausing.push(id);
-      say(state, `${name(id)} wird auf Tee eingeladen und kommt nicht mehr weg.`);
+      say(state, `${name(id)} wird am Südbahnhofmarkt auf Tee eingeladen und kommt nicht mehr weg.`);
       break;
     case 'nachtbus':
-      say(state, `${name(id)} steigt in die Dolmuş-Bim.`);
+      say(state, `${name(id)} nimmt am Westbahnhof den Zug nach Linz.`);
       step(state, id, FIELDS.length - at, ctx);
       break;
     case 'nebenkosten': {
       const cost = ownedBy(state, id).reduce((n, f) => n + 20 * (1 + state.shops[f]!.level), 0);
-      say(state, `${name(id)} zahlt ${cost} Schilira am Magistrat.`);
+      say(state, `${name(id)} zahlt ${cost} Schilira im Neuen Rathaus.`);
       pay(state, id, cost, null, ctx);
       break;
     }
     case 'flohmarkt': {
       const gain = (state.dice![0] + state.dice![1]) * 10;
       state.money[id]! += gain;
-      say(state, `${name(id)} feilscht am Flohbasar und bekommt ${gain} Schilira.`);
+      say(state, `${name(id)} feilscht am Flohmarkt und bekommt ${gain} Schilira.`);
       break;
     }
     case 'park': {
       const tips = state.pot ?? 0;
       state.money[id]! += tips;
       state.pot = 0;
-      say(state, tips > 0 ? `${name(id)} leert im Schanigarten das Trinkgeld-Glas: +${tips} Schilira.` : `${name(id)} sitzt im Schanigarten. Das Trinkgeld-Glas ist leer.`);
+      say(state, tips > 0 ? `${name(id)} leert im Museumsquartier das Trinkgeld-Glas: +${tips} Schilira.` : `${name(id)} sitzt im Museumsquartier. Das Trinkgeld-Glas ist leer.`);
       break;
     }
     case 'funk': {
@@ -204,13 +204,13 @@ export const meinKiez: GameDefinition<State, Move, View> = {
   meta: {
     id: 'mein-kiez',
     name: 'Monopoly',
-    description: 'Wien trifft Istanbul: Läden kaufen, ausbauen und Miete kassieren.',
+    description: 'Quer durch Linz und Wien, mit einer Prise Türkei: Läden kaufen, ausbauen und Miete kassieren.',
     rules: [
-      `Alle starten mit ${START_MONEY} Schilira. Würfle und zieh mit zwei Würfeln durch das Grätzel. Am Kirtag-Bayram gibt es jedes Mal ${LAP_BONUS} Schilira.`,
-      'Landest du auf einem freien Laden, kannst du ihn kaufen. Landest du auf einem fremden, zahlst du Miete.',
+      `Alle starten mit ${START_MONEY} Schilira. Würfle und zieh mit zwei Würfeln durch Linz und Wien. Am Urfahraner Markt gibt es jedes Mal ${LAP_BONUS} Schilira.`,
+      'Landest du auf einem freien Ort, kannst du dort einen Laden kaufen. Gehört der Laden jemand anderem, zahlst du Miete.',
       `Landest du auf deinem eigenen Laden, kannst du ihn ausbauen, bis zu ${MAX_LEVEL}-mal. Das erhöht die Miete stark.`,
-      'Gehört dir eine ganze Straße (drei Läden einer Farbe), verdoppelt sich dort die Miete.',
-      'Strafen und Gebühren wandern ins Trinkgeld-Glas. Wer im Schanigarten landet, bekommt alles daraus.',
+      'Gehören dir alle drei Läden einer Farbe, verdoppelt sich dort die Miete.',
+      'Strafen und Gebühren wandern ins Trinkgeld-Glas. Wer im Museumsquartier landet, bekommt alles daraus.',
       'Reicht dein Geld nicht, werden deine billigsten Läden zum halben Wert verkauft. Hast du keine mehr, scheidest du aus.',
       `Nach ${ROUNDS} Runden gewinnt das größte Vermögen: Geld plus Wert der Läden. Tippe auf ein Feld, um Preis und Miete zu sehen.`,
     ],
