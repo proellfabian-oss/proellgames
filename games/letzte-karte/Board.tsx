@@ -5,9 +5,9 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import './board.css';
 import { canPlay, type Card, type Color, COLORS, type LastEvent, type Move, type Value, type View } from './logic.ts';
 
-const colorNames: Record<Color, string> = { orange: 'Orange', blau: 'Blau', gruen: 'Grün', violett: 'Violett' };
+const colorNames: Record<Color, string> = { rot: 'Rot', gelb: 'Gelb', gruen: 'Grün', blau: 'Blau' };
 const valueNames: Partial<Record<Value, string>> = {
-  aussetzen: 'Aussetzen', richtung: 'Richtungswechsel', plus2: 'plus 2', farbwahl: 'Farbwahl', plus4: 'plus 4',
+  aussetzen: 'Aussetzen', richtung: 'Richtungswechsel', plus2: 'plus 2', farbwahl: 'Farbwechsel', plus4: 'plus 4',
 };
 const cardName = (c: Card) => `${c.color ? `${t(colorNames[c.color])} ` : ''}${t(valueNames[c.value] ?? c.value)}`;
 
@@ -113,7 +113,7 @@ export default function Board({ view, players, you, result, sendMove, playSound 
                 })}
               </div>
               <span className="lk-now flex items-center gap-1.5 text-sm font-semibold">
-                <span key={view.color} className={`lk-dot inline-grid size-5 place-items-center rounded-md text-white lk-${view.color}`}><Mark color={view.color} /></span>
+                <span key={view.color} className={`lk-dot inline-grid size-5 place-items-center rounded-md lk-${view.color}`}><Mark color={view.color} /></span>
                 {t(colorNames[view.color])}
               </span>
             </div>
@@ -161,6 +161,7 @@ function describe(e: LastEvent, name: (id?: string) => string, you: string | nul
   if (e.action === 'pass') return mine ? t('Du hast nicht gelegt.') : t('{name} legt nicht.', { name: name(e.by) });
   const parts: string[] = [];
   if (e.forgot) parts.push(mine ? t('Ansage vergessen: Du ziehst 2 Karten.') : t('{name} hat die Ansage vergessen und zieht 2 Karten.', { name: name(e.by) }));
+  if (e.color) parts.push(mine ? t('Du wählst: {farbe}.', { farbe: t(colorNames[e.color]) }) : t('{name} wählt: {farbe}.', { name: name(e.by), farbe: t(colorNames[e.color]) }));
   if (e.target) {
     const they = e.target === you;
     parts.push(
@@ -200,15 +201,22 @@ function Symbol({ value }: { value: Value }) {
       </svg>
     );
   }
-  if (value === 'farbwahl') return <span aria-hidden="true">?</span>;
+  if (value === 'farbwahl' || value === 'plus4') {
+    return (
+      <span className="lk-change" aria-hidden="true">
+        <span className="lk-four">{COLORS.map((c) => <i key={c} className={`lk-${c}`}><Mark color={c} /></i>)}</span>
+        {value === 'plus4' ? <b>+4</b> : <small>{t('Farbe')}</small>}
+      </span>
+    );
+  }
   return <span aria-hidden="true" className={value === '6' || value === '9' ? 'underline decoration-2 underline-offset-4' : ''}>{value.replace('plus', '+')}</span>;
 }
 
 const shapes: Record<Color, ReactNode> = {
-  orange: <circle cx="8" cy="8" r="6.5" />,
+  rot: <circle cx="8" cy="8" r="6.5" />,
   blau: <rect x="2" y="2" width="12" height="12" />,
   gruen: <path d="M8 1.5 15 14H1z" />,
-  violett: <path d="M8 0.5 15.5 8 8 15.5.5 8z" />,
+  gelb: <path d="M8 0.5 15.5 8 8 15.5.5 8z" />,
 };
 function Mark({ color }: { color: Color }) {
   return <svg className="lk-mark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">{shapes[color]}</svg>;

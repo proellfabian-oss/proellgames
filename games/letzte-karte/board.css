@@ -10,18 +10,24 @@
   color: #fff; font-family: var(--font-display); font-weight: 800; font-size: calc(var(--lk-w) * 0.52); line-height: 1;
 }
 .lk-big { --lk-w: 4.5rem; }
-.lk-orange { background: #b95412; }
-.lk-blau { background: #2766a6; }
-.lk-gruen { background: #2c7844; }
-.lk-violett { background: #7d4a9c; }
-.lk-wild { background: conic-gradient(#b95412 25%, #2766a6 0 50%, #2c7844 0 75%, #7d4a9c 0); }
-.lk-wild > span, .lk-wild > svg { filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.9)); }
+.lk-rot { background: #c62828; color: #fff; }
+.lk-blau { background: #1f62b8; color: #fff; }
+.lk-gruen { background: #23803f; color: #fff; }
+.lk-gelb { background: #f4c524; color: #1d2421; }
+.lk-wild { background: #1d2624; }
+/* Farbwechsel und +4: vier Farbfelder mit ihren Formen auf dunkler Karte */
+.lk-change { display: grid; justify-items: center; align-content: center; gap: 0.18em; }
+.lk-four { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: calc(var(--lk-w) * 0.62); }
+.lk-four > i { display: grid; place-items: center; aspect-ratio: 1; border-radius: 0.3rem; }
+.lk-four .lk-mark { position: static; width: 52%; height: auto; }
+.lk-change > b { font-size: 0.86em; line-height: 0.9; }
+.lk-change > small { font-size: max(0.7rem, 0.36em); font-weight: 700; line-height: 1.1; }
 .lk-back { background: repeating-linear-gradient(45deg, #33443f 0 6px, #3f554f 6px 12px); }
 /* Form in der Ecke: Die Farben sind auch ohne Farbsehen unterscheidbar. */
 .lk-mark { position: absolute; width: 0.8rem; height: 0.8rem; top: 0.25rem; left: 0.25rem; }
 .lk-card[aria-disabled='true'] { filter: saturate(0.75) brightness(0.7); }
 .lk-card[data-ok='true'] { cursor: pointer; transform: translateY(-0.3rem); }
-.lk-swatch { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.25rem; border-radius: 0.8rem; color: #fff; font-weight: 700; }
+.lk-swatch { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.25rem; border-radius: 0.8rem; font-weight: 700; }
 .lk-swatch .lk-mark, .lk-now .lk-mark { position: static; }
 
 /* Bewegung: Rückseite für das Umdrehen, Ablagestapel, kleine Rückmeldungen */

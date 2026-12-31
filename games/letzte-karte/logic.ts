@@ -4,13 +4,13 @@ import { z } from 'zod';
 const HAND_SIZE = 7;
 const PENALTY = 2;
 
-export const COLORS = ['orange', 'blau', 'gruen', 'violett'] as const;
+export const COLORS = ['rot', 'gelb', 'gruen', 'blau'] as const;
 export type Color = (typeof COLORS)[number];
 export type Value = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'aussetzen' | 'richtung' | 'plus2' | 'farbwahl' | 'plus4';
 
 export interface Card {
   id: number;
-  /** null = Farbwahlkarte */
+  /** null = Farbwechsel oder +4 */
   color: Color | null;
   value: Value;
 }
@@ -35,6 +35,8 @@ export interface LastEvent {
   target?: string;
   drawn?: number;
   forgot?: boolean;
+  /** Mit Farbwechsel oder +4 gewählte Farbe */
+  color?: Color;
 }
 
 export interface State {
@@ -52,6 +54,8 @@ export interface State {
   /** Züge in Folge, in denen niemand legen oder ziehen konnte. */
   stuck: number;
   winner: string | null;
+  /** Fehlt in Partien aus Version 1.4 und älter, die noch Orange und Violett hatten. */
+  classic?: true;
 }
 
 export interface View {
@@ -64,6 +68,17 @@ export interface View {
   direction: 1 | -1;
   drawn: number | null;
   last: LastEvent | null;
+}
+
+/** Stellt eine ältere laufende Partie auf die neuen Farben um. */
+function renew(state: State): State {
+  if (state.classic) return state;
+  const swap = (c: Color): Color => ({ orange: 'rot', violett: 'gelb' } as Record<string, Color>)[c] ?? c;
+  const cards = (all: Card[]) => all.map((c) => (c.color ? { ...c, color: swap(c.color) } : c));
+  return {
+    ...state, classic: true, color: swap(state.color), pile: cards(state.pile), discard: cards(state.discard),
+    hands: Object.fromEntries(Object.entries(state.hands).map(([id, hand]) => [id, cards(hand)])),
+  };
 }
 
 export const canPlay = (card: Card, top: Card, color: Color) =>
@@ -125,7 +140,7 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
       'Passt nichts oder willst du nicht legen, zieh eine Karte. Passt sie, darfst du sie sofort legen.',
       'Aussetzen: Die nächste Person ist nicht dran. Richtungswechsel: Es geht andersherum weiter, zu zweit bist du gleich noch einmal dran.',
       '+2 und +4: Die nächste Person zieht so viele Karten und setzt aus. Weitergeben geht nicht.',
-      'Farbwahl und +4 passen immer. Du bestimmst die neue Farbe.',
+      'Farbwechsel und +4 passen immer. Du bestimmst die neue Farbe.',
       `Bevor du deine vorletzte Karte legst, tippe auf „Uno!“. Vergisst du es, ziehst du ${PENALTY} Karten.`,
       'Wer zuerst keine Karte mehr hat, gewinnt.',
     ],
@@ -152,10 +167,12 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
       last: null,
       stuck: 0,
       winner: null,
+      classic: true,
     };
   },
 
-  applyMove(state, move, playerId, { random }) {
+  applyMove(old, move, playerId, { random }) {
+    const state = renew(old);
     if (state.order[state.turn] !== playerId) return { ok: false, error: 'Du bist gerade nicht am Zug.' };
     const hand = state.hands[playerId]!;
 
@@ -198,7 +215,7 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
     state.discard.push(card);
     state.color = color;
     state.stuck = 0;
-    state.last = { by: playerId, action: 'play' };
+    state.last = { by: playerId, action: 'play', ...(card.color === null && { color }) };
     if (hand.length === 0) {
       state.winner = playerId;
       return { ok: true, state };
@@ -225,17 +242,20 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
     return { ok: true, state };
   },
 
-  viewFor: (state, playerId) => ({
-    order: state.order,
-    counts: Object.fromEntries(state.order.map((id) => [id, state.hands[id]!.length])),
-    hand: playerId && state.hands[playerId] ? sorted(state.hands[playerId]) : null,
-    top: state.discard.at(-1)!,
-    color: state.color,
-    turn: state.turn,
-    direction: state.direction,
-    drawn: playerId === state.order[state.turn] ? state.drawn : null,
-    last: state.last,
-  }),
+  viewFor(old, playerId) {
+    const state = renew(old);
+    return {
+      order: state.order,
+      counts: Object.fromEntries(state.order.map((id) => [id, state.hands[id]!.length])),
+      hand: playerId && state.hands[playerId] ? sorted(state.hands[playerId]) : null,
+      top: state.discard.at(-1)!,
+      color: state.color,
+      turn: state.turn,
+      direction: state.direction,
+      drawn: playerId === state.order[state.turn] ? state.drawn : null,
+      last: state.last,
+    };
+  },
 
   getResult: (state) => (state.winner ? { winners: [state.winner] } : null),
 
@@ -250,7 +270,7 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
     const danger = view.counts[view.order[(view.turn + step) % view.order.length]!]! <= 2;
     const worth = (c: Card) => {
       if (level === 'leicht') return random();
-      // Farbwahlkarten aufheben, Aktionskarten bevorzugen
+      // Farbwechsel und +4 aufheben, Aktionskarten bevorzugen
       const plain = /^\d$/.test(c.value);
       if (level === 'mittel') return (c.color === null ? 0 : plain ? 1 : 2) + random();
       // Aktionskarten für den Moment sparen, in dem die nächste Person fast fertig ist; sonst bei der stärksten Farbe bleiben
