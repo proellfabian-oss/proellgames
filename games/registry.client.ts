@@ -11,6 +11,8 @@ import { texts as ludoTexts } from './ludo/texts.ts';
 import ludoThumb from './ludo/thumbnail.svg';
 import { texts as kiezTexts } from './mein-kiez/texts.ts';
 import kiezThumb from './mein-kiez/thumbnail.svg';
+import { texts as redTexts } from './red-zeig-mal/texts.ts';
+import redThumb from './red-zeig-mal/thumbnail.svg';
 import { texts as schiffeTexts } from './schiffe-versenken/texts.ts';
 import schiffeThumb from './schiffe-versenken/thumbnail.svg';
 import { texts as stadtLandFlussTexts } from './stadt-land-fluss/texts.ts';
@@ -32,4 +34,5 @@ export const gameClients: Record<string, GameClient> = {
   'canak-okey': { thumbnail: okeyThumb, texts: okeyTexts, load: () => import('./canak-okey/Board.tsx') },
   'zeichnen-raten': { thumbnail: zeichnenThumb, texts: zeichnenTexts, load: () => import('./zeichnen-raten/Board.tsx') },
   blackjack: { thumbnail: blackjackThumb, texts: blackjackTexts, load: () => import('./blackjack/Board.tsx') },
+  'red-zeig-mal': { thumbnail: redThumb, texts: redTexts, load: () => import('./red-zeig-mal/Board.tsx') },
 };

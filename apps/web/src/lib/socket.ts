@@ -10,10 +10,18 @@ export async function call<E extends ClientEvent, T = null>(
   event: E,
   payload: ClientPayload<E>,
 ): Promise<Ack<T>> {
+  // Reißt die Verbindung ab, kommt keine Antwort mehr. Dann gleich Bescheid geben; ob der Zug ankam, zeigt der nächste Raumstand.
+  let dropped = () => {};
+  const lost = new Promise<Ack<T>>((done) => {
+    dropped = () => done({ ok: false, error: 'Kurz keine Verbindung. Bitte noch einmal versuchen.', temporary: true });
+    socket.once('disconnect', dropped);
+  });
   try {
-    return (await socket.timeout(8000).emitWithAck(event, payload)) as Ack<T>;
+    return await Promise.race([socket.timeout(8000).emitWithAck(event, payload) as Promise<Ack<T>>, lost]);
   } catch {
     return { ok: false, error: 'Keine Antwort vom Server.', temporary: true };
+  } finally {
+    socket.off('disconnect', dropped);
   }
 }
 

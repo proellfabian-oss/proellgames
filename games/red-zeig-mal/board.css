@@ -1,0 +1,39 @@
+/* Grundgerüst, Uhr und Zeichenfläche kommen aus @spiele/game-sdk/easel */
+.rz-stage { position: relative; display: grid; align-content: center; justify-items: center; gap: 0.5rem; min-height: min(14rem, 34dvh); padding: 0.75rem; border-radius: 0.9rem; text-align: center; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 10px rgb(0 0 0 / 0.12); }
+.rz-idle { display: grid; gap: 0.35rem; color: var(--muted); }
+.rz-idle > span { font-size: 2.6rem; line-height: 1.15; animation: rz-nod 1.8s ease-in-out 3; }
+.rz-emojis { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; font-size: clamp(2.2rem, 11vw, 3.4rem); line-height: 1.15; }
+.rz-emojis > span { animation: rz-pop 380ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.rz-said { display: flex; flex-direction: column; gap: 0.35rem; width: 100%; max-height: 13rem; overflow-y: auto; }
+.rz-said > li { align-self: center; max-width: 100%; padding: 0.35rem 0.9rem; border-radius: 1rem; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); overflow-wrap: anywhere; animation: rz-pop 300ms ease-out; }
+.rz-said > li:first-child { font-size: 1.15rem; font-weight: 600; }
+.rz-mode { width: 15rem; max-width: 100%; gap: 0.5rem; }
+.rz-recap ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
+.rz-recap li { display: flex; gap: 0.35rem; padding: 0.2rem 0.7rem; border-radius: 0.8rem; border: 1px solid var(--line); animation: rz-pop 320ms ease-out backwards; }
+.rz-recap li[data-right='true'] { border-color: #26824f; font-weight: 700; }
+.rz-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: 0.25rem; max-height: 9.5rem; margin-top: 0.5rem; padding: 0.25rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--surface); }
+.rz-picker button { min-height: 2.75rem; border-radius: 0.6rem; font-size: 1.55rem; line-height: 1; }
+.rz-picker button:active { background: color-mix(in srgb, var(--accent) 22%, transparent); transform: scale(1.15); }
+
+.rz-race { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.6rem; }
+.rz-team { min-width: 0; padding: 0.35rem 0.6rem; border-radius: 0.8rem; border: 2px solid var(--line); overflow-wrap: anywhere; }
+.rz-team[data-active='true'] { border-color: var(--rz); background: color-mix(in srgb, var(--rz) 10%, var(--surface)); }
+.rz-t0 { --rz: #c8402f; } .rz-t1 { --rz: #2f73c0; }
+.rz-score { display: inline-block; font-size: 1.3rem; animation: rz-pop 420ms ease-out; }
+.rz-rope { position: relative; height: 2.6rem; }
+/* Das Seil läuft schräg zum Gipfel hinauf */
+.rz-rope > i { position: absolute; inset: 0.15rem 0.6rem 0.8rem 0.6rem; background: var(--rz); clip-path: polygon(0 calc(100% - 2px), 100% 0, 100% 2px, 0 100%); }
+.rz-rope > span { position: absolute; font-size: 1.15rem; line-height: 1; transition: left 700ms ease-in-out, bottom 700ms ease-in-out; }
+.rz-rope > em { position: absolute; right: -0.2rem; bottom: 0; font-size: 1.3rem; line-height: 1; font-style: normal; opacity: 0.85; }
+@keyframes rz-pop { from { transform: scale(0.5); opacity: 0; } }
+@keyframes rz-nod { 50% { transform: rotate(-8deg) scale(1.08); } }
+@media (orientation: landscape) and (max-height: 500px) {
+  .zr .rz-stage { width: var(--zr-w); min-height: 9.5rem; }
+  .zr .rz-stage[data-small='true'] { min-height: 4.2rem; padding: 0.3rem; }
+  .rz-stage[data-small='true'] .rz-emojis { font-size: 1.9rem; }
+  .rz-stage[data-small='true'] .rz-idle { font-size: 0.9rem; } .rz-stage[data-small='true'] .rz-idle > span { display: none; }
+  .rz-picker { width: var(--zr-w); max-height: calc(100dvh - 11.6rem); }
+  .rz-race { margin-top: 0.4rem; }
+}
+/* Hochkant müssen unter das Blatt noch Werkzeug und Knöpfe passen */
+@media (orientation: portrait) { .rz[data-drawing='true'] .zr-paper { width: min(100%, (100dvh - 25.5rem) * 4 / 3); min-width: 13rem; } }

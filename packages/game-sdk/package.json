@@ -5,6 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./dice": "./src/dice.tsx",
+    "./drawing": "./src/drawing/index.ts",
+    "./easel": "./src/drawing/Easel.tsx",
     "./motion": "./src/motion.ts",
     "./i18n": "./src/i18n.ts"
   },

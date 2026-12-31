@@ -177,6 +177,7 @@ export const appTexts: Texts = {
   // Meldungen
   'Keine Verbindung zum Server.': ['No connection to the server.', 'Sunucuya bağlanılamıyor.'],
   'Der Server antwortet gerade nicht.': ['The server is not responding right now.', 'Sunucu şu an yanıt vermiyor.'],
+  'Kurz keine Verbindung. Bitte noch einmal versuchen.': ['Connection dropped briefly. Please try again.', 'Bağlantı kısa süre koptu. Lütfen tekrar dene.'],
   'Keine Antwort vom Server.': ['No response from the server.', 'Sunucudan yanıt yok.'],
   'Keine Verbindung. Gleich noch einmal versuchen.': ['No connection. Try again in a moment.', 'Bağlantı yok. Birazdan tekrar dene.'],
   'Bitte gib einen Namen ein.': ['Please enter a name.', 'Lütfen bir ad gir.'],

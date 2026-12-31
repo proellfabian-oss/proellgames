@@ -1,8 +1,6 @@
 import type { BotLevel, GameContext, GameDefinition } from '@spiele/game-sdk';
+import { almost, COLORS, doodle, DOODLED, inkOf, loose, mask, MAX_INK, MAX_PART, normalize, SIZES, type Stroke, WORDS } from '@spiele/game-sdk/drawing';
 import { z } from 'zod';
-import { doodle } from './doodles.ts';
-import { COLORS, inkOf, MAX_INK, MAX_PART, SIZES, type Stroke } from './strokes.ts';
-import { DOODLED, WORDS } from './words.ts';
 
 // Hier anpassen
 const CHOOSE_MS = 15_000;
@@ -78,32 +76,6 @@ export interface View {
   solved: string[];
   gained: Record<string, number>;
   totals: Record<string, number>;
-}
-
-/** Vergleichsform: ohne Groß/klein, Akzente, Leer- und Bindestriche. ae/oe/ue gelten wie Umlaute. */
-export function normalize(text: string): string {
-  return text.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/ı/g, 'i')
-    .normalize('NFD').replace(/[^a-z0-9]/g, '');
-}
-const loose = (text: string) => normalize(text).replace(/([aou])e/g, '$1');
-
-/** Höchstens ein Buchstabe falsch, zu viel oder zu wenig */
-export function almost(a: string, b: string): boolean {
-  if (Math.abs(a.length - b.length) > 1 || Math.max(a.length, b.length) < 4) return false;
-  let i = 0;
-  while (i < a.length && a[i] === b[i]) i++;
-  const [ra, rb] = [a.slice(i), b.slice(i)];
-  return ra.slice(1) === rb.slice(1) || ra.slice(1) === rb || ra === rb.slice(1);
-}
-
-function mask(word: string, state: State): string {
-  const letters = [...word].flatMap((c, i) => (/\p{L}/u.test(c) ? [i] : []));
-  const open = new Set<number>();
-  for (const lot of state.lots.slice(0, letters.length > 3 ? state.hints : 0)) {
-    const left = letters.filter((i) => !open.has(i));
-    open.add(left[Math.floor(lot * left.length)]!);
-  }
-  return [...word].map((c, i) => (letters.includes(i) && !open.has(i) ? '_' : c)).join('');
 }
 
 function startTurn(state: State, ctx: GameContext) {
@@ -227,7 +199,7 @@ export const zeichnenRaten: GameDefinition<State, Move, View> = {
       drawer: state.drawer,
       choices: state.phase === 'choose' && drawing ? state.choices.map((i) => WORDS[i]!) : null,
       word: knows ? word : null,
-      hint: word && (word.map((w) => mask(w, state)) as Triple),
+      hint: word && (word.map((w) => mask(w, state.lots.slice(0, state.hints))) as Triple),
       strokes: state.strokes,
       until: state.until,
       guesses: state.guesses.map((g) => ({ by: g.by, text: g.right && !knows ? null : g.text, right: g.right, near: g.near && g.by === playerId })),
