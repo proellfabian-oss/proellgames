@@ -7,10 +7,16 @@
 .rz-said { display: flex; flex-direction: column; gap: 0.35rem; width: 100%; max-height: 13rem; overflow-y: auto; }
 .rz-said > li { align-self: center; max-width: 100%; padding: 0.35rem 0.9rem; border-radius: 1rem; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); overflow-wrap: anywhere; animation: rz-pop 300ms ease-out; }
 .rz-said > li:first-child { font-size: 1.15rem; font-weight: 600; }
-.rz-mode { width: 15rem; max-width: 100%; gap: 0.5rem; }
-.rz-recap ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
-.rz-recap li { display: flex; gap: 0.35rem; padding: 0.2rem 0.7rem; border-radius: 0.8rem; border: 1px solid var(--line); animation: rz-pop 320ms ease-out backwards; }
-.rz-recap li[data-right='true'] { border-color: #26824f; font-weight: 700; }
+.rz .rz-pick { min-height: 0; gap: 0.4rem; padding: 0.6rem; }
+.rz-steps { flex-direction: column; gap: 0; line-height: 1.1; min-height: 3.5rem; }
+.rz-steps > b { font-family: var(--font-display); font-size: 1.45rem; } .rz-steps > small { font-size: 0.85rem; }
+
+/* Spielbrett */
+.rz-track { display: block; width: 100%; max-width: 34rem; margin: 0.6rem auto 0; padding: 0.3rem; border-radius: 0.9rem; border: 1px solid var(--line); background: color-mix(in srgb, #6da576 16%, var(--surface)); }
+.rz-talk { fill: #f7d768; } .rz-mime { fill: #9bd48f; } .rz-draw { fill: #a9cdf3; } .rz-goal { fill: #fff; stroke: #22271f; }
+.rz-open { fill: none; stroke: #b4720a; stroke-width: 2; }
+.rz-pawn { fill: var(--rz); stroke: #fff; stroke-width: 1.4; transition: transform 340ms cubic-bezier(0.35, 1.35, 0.5, 1); }
+.rz-below .rz-track { max-width: 24rem; }
 .rz-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: 0.25rem; max-height: 9.5rem; margin-top: 0.5rem; padding: 0.25rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--surface); }
 .rz-picker button { min-height: 2.75rem; border-radius: 0.6rem; font-size: 1.55rem; line-height: 1; }
 .rz-picker button:active { background: color-mix(in srgb, var(--accent) 22%, transparent); transform: scale(1.15); }
@@ -19,12 +25,6 @@
 .rz-team { min-width: 0; padding: 0.35rem 0.6rem; border-radius: 0.8rem; border: 2px solid var(--line); overflow-wrap: anywhere; }
 .rz-team[data-active='true'] { border-color: var(--rz); background: color-mix(in srgb, var(--rz) 10%, var(--surface)); }
 .rz-t0 { --rz: #c8402f; } .rz-t1 { --rz: #2f73c0; }
-.rz-score { display: inline-block; font-size: 1.3rem; animation: rz-pop 420ms ease-out; }
-.rz-rope { position: relative; height: 2.6rem; }
-/* Das Seil läuft schräg zum Gipfel hinauf */
-.rz-rope > i { position: absolute; inset: 0.15rem 0.6rem 0.8rem 0.6rem; background: var(--rz); clip-path: polygon(0 calc(100% - 2px), 100% 0, 100% 2px, 0 100%); }
-.rz-rope > span { position: absolute; font-size: 1.15rem; line-height: 1; transition: left 700ms ease-in-out, bottom 700ms ease-in-out; }
-.rz-rope > em { position: absolute; right: -0.2rem; bottom: 0; font-size: 1.3rem; line-height: 1; font-style: normal; opacity: 0.85; }
 @keyframes rz-pop { from { transform: scale(0.5); opacity: 0; } }
 @keyframes rz-nod { 50% { transform: rotate(-8deg) scale(1.08); } }
 @media (orientation: landscape) and (max-height: 500px) {
@@ -34,6 +34,8 @@
   .rz-stage[data-small='true'] .rz-idle { font-size: 0.9rem; } .rz-stage[data-small='true'] .rz-idle > span { display: none; }
   .rz-picker { width: var(--zr-w); max-height: calc(100dvh - 11.6rem); }
   .rz-race { margin-top: 0.4rem; }
+  .zr .rz-pick { width: auto; }
+  .rz-track { max-width: calc((100dvh - 8.5rem) * 7 / 5); margin-top: 0; }
 }
 /* Hochkant müssen unter das Blatt noch Werkzeug und Knöpfe passen */
 @media (orientation: portrait) { .rz[data-drawing='true'] .zr-paper { width: min(100%, (100dvh - 25.5rem) * 4 / 3); min-width: 13rem; } }

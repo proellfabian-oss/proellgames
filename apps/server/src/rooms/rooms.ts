@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { type BotLevel, CODE_ALPHABET, CODE_LENGTH, MAX_MEMBERS, ROOM_POINTS, type RoomView, type ScoreView } from '@spiele/shared';
+import { type BotLevel, CODE_ALPHABET, CODE_LENGTH, MAX_MEMBERS, ROOM_POINTS, type RoomView, type ScoreView, splitTeams, type Teams } from '@spiele/shared';
 import type { Engine, RunningGame } from '../engine/engine.ts';
 import { UserError } from '../errors.ts';
 import type { Session } from '../sessions/sessions.ts';
@@ -30,6 +30,8 @@ export interface Room {
   /** Entfernte Personen dürfen nicht zurückkommen. */
   banned: string[];
   botLevel: BotLevel;
+  /** Einteilung des Gastgebers für Teamspiele */
+  teams: Teams;
   selectedGameId: string | null;
   game: RunningGame | null;
   /** Rangliste über alle Spiele des Raums, nach Personen-ID. */
@@ -71,6 +73,7 @@ export class Rooms {
       for (const m of room.members) if (!m.bot) m.offlineSince ??= Date.now();
       room.botLevel ??= 'mittel'; // Räume von vor Einführung der Stufen
       room.scores ??= {}; // … und der Rangliste
+      room.teams ??= {}; // … und der Teams
       // Ein inzwischen entferntes Spiel darf den Raum nicht unbrauchbar machen.
       if (room.game && !known.has(room.game.gameId)) room.game = null;
       this.gameView(room, ''); // beendet Spielstände, die das Modul nach einem Update nicht mehr versteht
@@ -94,6 +97,7 @@ export class Rooms {
       members: [{ id: session.playerId, name: session.name, offlineSince: Date.now() }],
       banned: [],
       botLevel: 'mittel',
+      teams: {},
       selectedGameId: this.engine.list()[0]?.id ?? null,
       game: null,
       scores: {},
@@ -119,6 +123,13 @@ export class Rooms {
     this.assertHost(room, hostId);
     this.assertLobby(room);
     room.botLevel = level;
+    this.commit(room);
+  }
+
+  setTeams(room: Room, hostId: string, teams: Teams): void {
+    this.assertHost(room, hostId);
+    this.assertLobby(room);
+    room.teams = Object.fromEntries(room.members.flatMap(({ id }) => (Object.hasOwn(teams, id) ? [[id, teams[id]!]] : [])));
     this.commit(room);
   }
 
@@ -207,7 +218,12 @@ export class Rooms {
       throw new UserError('Bei diesem Spiel können keine Bots mitspielen.');
     }
     if (players.some((m) => m.offlineSince !== null)) throw new UserError('Alle Mitspieler müssen online sein.');
-    this.setGame(room, this.engine.start(room.selectedGameId, players.map(({ id, name, bot }) => (bot ? { id, name, bot } : { id, name }))));
+    const { teams } = this.engine.get(room.selectedGameId).meta;
+    const split = teams && splitTeams(players.map((p) => p.id), room.teams);
+    if (split && [0, 1].some((team) => Object.values(split).filter((x) => x === team).length < teams.min)) {
+      throw new UserError(`Jedes Team braucht mindestens ${teams.min} Personen.`);
+    }
+    this.setGame(room, this.engine.start(room.selectedGameId, players.map(({ id, name, bot }) => ({ id, name, ...(bot && { bot }), ...(split && { team: split[id]! }) }))));
     this.events.started?.(room.game!);
   }
 
@@ -269,6 +285,7 @@ export class Rooms {
         .map(([id, s]) => ({ ...s, id, name: room.members.find((m) => m.id === id)?.name ?? s.name }))
         .sort((a, b) => b.points - a.points || b.wins - a.wins || a.games - b.games),
       botLevel: room.botLevel,
+      teams: room.teams,
       selectedGameId: room.selectedGameId,
       game: room.game && {
         gameId: room.game.gameId,
@@ -291,6 +308,7 @@ export class Rooms {
     // Wer schon Punkte hat, bleibt in der Rangliste und findet sie beim Wiederkommen vor.
     if (room.members.find((m) => m.id === playerId)?.bot || !room.scores[playerId]?.points) delete room.scores[playerId];
     room.members = room.members.filter((m) => m.id !== playerId);
+    delete room.teams[playerId];
     this.events.removed(room, [playerId], reason);
     if (room.members.every((m) => m.bot)) return this.destroy(room, reason);
     if (room.hostId === playerId) {

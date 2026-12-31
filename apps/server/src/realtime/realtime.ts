@@ -155,6 +155,7 @@ export async function createRealtime({ http, db, games, sessions, stats, readTok
     on('room:kick', ({ playerId }) => rooms.kick(room(), me, playerId));
     on('room:add-bot', () => rooms.addBot(room(), me));
     on('room:bot-level', ({ level }) => rooms.setBotLevel(room(), me, level));
+    on('room:teams', ({ teams }) => rooms.setTeams(room(), me, teams));
     on('room:close', () => rooms.close(room(), me));
     on('room:reset-scores', () => rooms.resetScores(room(), me));
     on('game:select', ({ gameId }) => rooms.selectGame(room(), me, gameId));

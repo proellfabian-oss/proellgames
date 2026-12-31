@@ -13,6 +13,8 @@ import { texts as kiezTexts } from './mein-kiez/texts.ts';
 import kiezThumb from './mein-kiez/thumbnail.svg';
 import { texts as redTexts } from './red-zeig-mal/texts.ts';
 import redThumb from './red-zeig-mal/thumbnail.svg';
+import { texts as werTexts } from './wer-bin-ich/texts.ts';
+import werThumb from './wer-bin-ich/thumbnail.svg';
 import { texts as schiffeTexts } from './schiffe-versenken/texts.ts';
 import schiffeThumb from './schiffe-versenken/thumbnail.svg';
 import { texts as stadtLandFlussTexts } from './stadt-land-fluss/texts.ts';
@@ -35,4 +37,5 @@ export const gameClients: Record<string, GameClient> = {
   'zeichnen-raten': { thumbnail: zeichnenThumb, texts: zeichnenTexts, load: () => import('./zeichnen-raten/Board.tsx') },
   blackjack: { thumbnail: blackjackThumb, texts: blackjackTexts, load: () => import('./blackjack/Board.tsx') },
   'red-zeig-mal': { thumbnail: redThumb, texts: redTexts, load: () => import('./red-zeig-mal/Board.tsx') },
+  'wer-bin-ich': { thumbnail: werThumb, texts: werTexts, load: () => import('./wer-bin-ich/Board.tsx') },
 };

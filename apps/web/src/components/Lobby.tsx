@@ -1,6 +1,6 @@
 import { t, tMessage } from '@spiele/game-sdk/i18n';
 import type { GameInfo, MemberView, RoomView } from '@spiele/shared';
-import { BOT_LEVELS, MAX_MEMBERS } from '@spiele/shared';
+import { BOT_LEVELS, MAX_MEMBERS, splitTeams, type Teams } from '@spiele/shared';
 import { gameClients } from '@spiele/games/registry.client';
 import { useState } from 'react';
 import { copyText, roomLink } from '../lib/share.ts';
@@ -29,7 +29,11 @@ export function Lobby({ room, games, act }: Props) {
   // Menschen zuerst, damit ein Bot niemandem den Platz wegnimmt
   const online = room.members.filter((m) => m.online).sort((a, b) => Number(a.bot) - Number(b.bot)).map((m) => m.id);
   const chosen = picked ? picked.filter((id) => online.includes(id)) : online.slice(0, game?.maxPlayers);
-  const enough = !!game && chosen.length >= game.minPlayers && chosen.length <= game.maxPlayers;
+  // Gleiche Reihenfolge wie auf dem Server, damit beide gleich auffüllen
+  const playing = room.members.filter((m) => chosen.includes(m.id));
+  const teams = game?.teams && splitTeams(playing.map((m) => m.id), room.teams);
+  const teamsFull = !teams || [0, 1].every((n) => Object.values(teams).filter((x) => x === n).length >= game!.teams!.min);
+  const enough = !!game && chosen.length >= game.minPlayers && chosen.length <= game.maxPlayers && teamsFull;
   const canChoose = isHost && !!game && online.length > game.minPlayers;
   const canAddBot = isHost && !!game?.bots && room.members.length < MAX_MEMBERS;
   const addBot = () => void act('room:add-bot', {});
@@ -44,7 +48,7 @@ export function Lobby({ room, games, act }: Props) {
         : t('Wähle mindestens {n} Personen aus.', { n: game.minPlayers })
       : chosen.length > game.maxPlayers
         ? t('Höchstens {n} Personen können mitspielen.', { n: game.maxPlayers })
-        : t('{names} spielen.', { names: room.members.filter((m) => chosen.includes(m.id)).map((m) => m.name).join(', ') });
+        : !teamsFull ? t('Jedes Team braucht mindestens {n} Personen.', { n: game.teams!.min }) : t('{names} spielen.', { names: room.members.filter((m) => chosen.includes(m.id)).map((m) => m.name).join(', ') });
 
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-7 p-4 pb-6 md:grid-cols-2 md:p-6">
@@ -96,6 +100,7 @@ export function Lobby({ room, games, act }: Props) {
             )}
           </div>
         )}
+        {teams && <TeamPicker names={game.teams!.names} teams={teams} members={playing} you={room.you} onChange={isHost ? (next) => void act('room:teams', { teams: { ...room.teams, ...next } }) : undefined} />}
         {/* Bleibt beim Scrollen durch die Spiele erreichbar */}
         <div className="sticky bottom-0 mt-1 bg-bg py-2">
           {isHost && (
@@ -200,6 +205,46 @@ export function Lobby({ room, games, act }: Props) {
           </div>
         </Modal>
       )}
+    </div>
+  );
+}
+
+const TEAM_COLORS = ['#c8402f', '#2f73c0'];
+
+/** Zwei Spalten. Der Gastgeber tippt jemanden an, um das Team zu wechseln. */
+function TeamPicker({ names, teams, members, you, onChange }: { names: [string, string]; teams: Teams; members: MemberView[]; you: string; onChange?(teams: Teams): void }) {
+  function shuffle() {
+    const ids = members.map((m) => ({ id: m.id, at: Math.random() })).sort((a, b) => a.at - b.at);
+    onChange!(Object.fromEntries(ids.map(({ id }, i) => [id, (i % 2) as 0 | 1])));
+  }
+  return (
+    <div className="mt-3">
+      <div className="mb-1.5 flex min-h-11 items-center justify-between gap-2">
+        <h3 className="text-base">{t('Teams')}</h3>
+        {onChange && <button type="button" className="min-h-11 px-2 font-semibold text-accent" onClick={shuffle}>{t('Teams mischen')}</button>}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {([0, 1] as const).map((team) => (
+          <div key={team} role="group" aria-label={t(names[team])} className="min-w-0 rounded-2xl border-2 bg-surface p-2" style={{ borderColor: TEAM_COLORS[team] }}>
+            <p className="mb-1 text-center font-bold">{t(names[team])}</p>
+            <ul className="grid gap-1">
+              {members.filter((m) => teams[m.id] === team).map((m) => {
+                const label = <span className="truncate">{m.name}{m.id === you && ` (${t('du')})`}</span>;
+                return (
+                  <li key={m.id} className="min-w-0">
+                    {onChange ? (
+                      <button type="button" aria-label={t('{name} ins andere Team', { name: m.name })} className="flex min-h-11 w-full items-center justify-between gap-1 rounded-xl border border-line bg-bg px-2.5 font-semibold" onClick={() => onChange({ ...teams, [m.id]: team === 0 ? 1 : 0 })}>
+                        {label}<span aria-hidden="true" className="text-muted">{team === 0 ? '→' : '←'}</span>
+                      </button>
+                    ) : <span className="flex min-h-9 items-center px-2.5 font-semibold">{label}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {onChange && <p className="mt-1.5 text-center text-sm text-muted">{t('Tippe auf einen Namen, um das Team zu wechseln.')}</p>}
     </div>
   );
 }

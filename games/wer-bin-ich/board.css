@@ -1,0 +1,40 @@
+.wb { width: 100%; max-width: 46rem; margin-inline: auto; --ja: #23803f; --nein: #c62828; --egal: #6b6f76; }
+.wb-time { height: 0.35rem; margin-bottom: 0.5rem; border-radius: 1rem; background: var(--line); overflow: hidden; }
+.wb-time > i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 1s linear; }
+.wb-time[data-late='true'] > i { background: var(--nein); }
+.wb-stage { display: grid; justify-items: center; gap: 0.6rem; padding: 0.8rem; border-radius: 0.9rem; border: 1px solid var(--line); background: var(--surface); text-align: center; }
+.wb-question { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; animation: wb-in 260ms ease-out; }
+.wb-hint { font-weight: 600; overflow-wrap: anywhere; }
+.wb-last { width: 100%; padding: 0.45rem 0.7rem; border-radius: 0.7rem; background: var(--bg); overflow-wrap: anywhere; animation: wb-in 260ms ease-out; }
+.wb-tag { padding: 0.05rem 0.5rem; border-radius: 0.5rem; color: #fff; background: var(--wb); }
+.wb-ja { --wb: var(--ja); } .wb-nein { --wb: var(--nein); } .wb-egal { --wb: var(--egal); }
+.wb-vote { padding-inline: 0.3rem; border: 2px solid var(--wb); }
+.wb-vote[aria-pressed='true'] { background: var(--wb); color: #fff; }
+.wb-list { display: flex; flex-direction: column; gap: 0.3rem; width: 100%; max-height: min(15rem, 27dvh); overflow-y: auto; }
+.wb-list > button { flex: none; min-height: 2.75rem; padding: 0.4rem 0.8rem; border-radius: 0.7rem; background: var(--bg); text-align: left; line-height: 1.25; }
+.wb-list > button:active { background: color-mix(in srgb, var(--accent) 22%, var(--bg)); }
+
+/* Klebezettel */
+.wb-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.55rem; margin-top: 0.7rem; }
+.wb-notes > li { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 0.25rem; min-width: 0; padding: 0.35rem 0.4rem 0.5rem; border-radius: 0.8rem; border: 2px solid var(--line); transition: border-color 250ms; }
+.wb-notes > li[data-active='true'] { border-color: var(--accent); background: var(--surface); }
+.wb-name { overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; font-weight: 600; }
+.wb-paper { display: grid; place-items: center; min-height: 3.6rem; padding: 0.3rem; background: var(--paper); color: #22271f; box-shadow: 0 2px 4px rgb(0 0 0 / 0.3); border-bottom-right-radius: 1rem 0.5rem; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; transform: rotate(var(--tilt)); animation: wb-stick 420ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.wb-paper[data-secret='true'] { font-family: var(--font-display); font-size: 1.8rem; }
+.wb-paper[data-blank='true'] { background: none; box-shadow: none; border: 2px dashed var(--line); }
+.wb-p0 { --paper: #ffe26a; --tilt: -2deg; } .wb-p1 { --paper: #ffb9a3; --tilt: 1.5deg; } .wb-p2 { --paper: #b5e39a; --tilt: -1deg; }
+.wb-p3 { --paper: #a9d8f5; --tilt: 2deg; } .wb-p4 { --paper: #f3c0e4; --tilt: -1.5deg; }
+.wb-solved { margin-top: 0.15rem; text-align: center; font-size: 0.85rem; font-weight: 700; }
+.wb-badge, .wb-mark { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; flex: none; border-radius: 50%; background: var(--wb); color: #fff; font-size: 0.9rem; font-weight: 800; line-height: 1; }
+.wb-badge { position: absolute; top: -0.45rem; right: -0.35rem; animation: wb-stick 300ms ease-out; }
+.wb-facts { display: grid; gap: 0.3rem; }
+.wb-facts > li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+@keyframes wb-in { from { transform: translateY(6px); opacity: 0; } }
+@keyframes wb-stick { from { transform: scale(1.5) rotate(-12deg); opacity: 0; } }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .wb { max-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  .wb-notes { margin-top: 0; }
+  .wb-stage { gap: 0.45rem; padding: 0.55rem; }
+  .wb-paper { min-height: 2.8rem; }
+}

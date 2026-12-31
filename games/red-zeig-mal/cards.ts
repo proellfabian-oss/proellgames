@@ -40,3 +40,27 @@ export const MIME: { word: Triple; clue: string[] }[] = [
 
 /** Auswahl zum Antippen: Alles, was in einem Tipp vorkommt, und ein paar Helfer. Sortiert, damit zusammengehörige nicht nebeneinander liegen. */
 export const EMOJIS = [...new Set([...MIME.flatMap((m) => m.clue), '👍', '👎', '➕', '➡️', '🔼', '🔽', '👨', '👩', '🐾', '☀️', '🍺', '🎁'])].sort();
+
+/** Schwere Begriffe zum Zeichnen. Die leichteren kommen aus „Zeichnen und Raten“. */
+export const SKETCH: Triple[] = [
+  ['Geldautomat', 'Cash machine', 'Bankamatik'], ['Albtraum', 'Nightmare', 'Kâbus'], ['Waschmaschine', 'Washing machine', 'Çamaşır makinesi'], ['Stromausfall', 'Power cut', 'Elektrik kesintisi'], ['Skilift', 'Ski lift', 'Telesiyej'],
+  ['Bauchweh', 'Stomach ache', 'Karın ağrısı'], ['Geisterbahn', 'Ghost train', 'Korku tüneli'], ['Wasserfall', 'Waterfall', 'Şelale'], ['Sandburg', 'Sandcastle', 'Kumdan kale'], ['Flughafen', 'Airport', 'Havalimanı'],
+  ['Zahnfee', 'Tooth fairy', 'Diş perisi'], ['Lagerfeuer', 'Campfire', 'Kamp ateşi'], ['Vogelscheuche', 'Scarecrow', 'Korkuluk'], ['Kreuzfahrt', 'Cruise', 'Gemi turu'], ['Schatzkarte', 'Treasure map', 'Hazine haritası'],
+  ['Marionette', 'Puppet', 'Kukla'], ['Zebrastreifen', 'Zebra crossing', 'Yaya geçidi'], ['Weltraum', 'Outer space', 'Uzay'], ['Sonnenuntergang', 'Sunset', 'Gün batımı'], ['Erdbeben', 'Earthquake', 'Deprem'],
+  ['Zirkus', 'Circus', 'Sirk'], ['Bauernhof', 'Farm', 'Çiftlik'], ['Lawine', 'Avalanche', 'Çığ'], ['Flaschenpost', 'Message in a bottle', 'Şişedeki mesaj'],
+];
+
+const names = (list: string) => list.split(', ');
+/** Was nicht hier steht, ist leicht und bringt 3 Schritte. */
+export const LEVELS: Record<4 | 5, Set<string>> = {
+  4: new Set([
+    ...names('Trinkgeld, Muskelkater, Überraschung, Feierabend, Donau, Walzer, Dirndl, Kaiserschmarrn, Mückenstich, Schluckauf, Zwilling, Geheimnis, Schatten, Reisepass, Türsteher, Hausmeister, Akku, Schnäppchen, Gutschein, Mitbewohner, Klassenfahrt, Elfmeter, Schiedsrichter, Halbzeit, Mitternacht'),
+    ...names('Kochen, Bergsteigen, Zaubern, Kuchen backen, Schneemann bauen, Spaghetti essen, Tee einschenken, Kebab essen, Fenster putzen, Rasen mähen, Blumen gießen, Dirigent, Friseur, Feuerwehrmann, Zombie, Yoga, Einkaufen, Känguru, Staubsaugen'),
+    ...names('Schnitzel, Riesenrad, Teppich, Moschee, Straßenbahn, Geige, Schmetterling, Krake, Kamel, Suppe, Popcorn, Badewanne, Kühlschrank, Säge, Besen, Spiegel, Rucksack, Hubschrauber, Traktor, Motorrad, Leuchtturm, Windmühle, Vulkan, Strand, Trommel, Klavier, Schaukel, Schatzkiste, Pirat, Gespenst, Hexe, Engel, Clown, Koch, Bart'),
+  ]),
+  5: new Set([
+    ...names('Heimweh, Muttersprache, Gerücht, Ausrede, Erfindung, Demokratie, Schwerkraft, Echo, Kompliment, Dolmetscher, Untertitel, Ohrwurm, Generalprobe, Gänsehaut, Bosporus, Schwarzfahrer, Steuern, Lotterie, Jahreszeit, Opernball'),
+    ...names('Heiratsantrag, Horrorfilm, Seekrank, Verschlafen, Handy verloren, Regentanz, Zahnschmerzen, Seiltänzer, Astronaut, Achterbahn, Zwiebel schneiden, Müll rausbringen, Baby wickeln, Polizist, Kellner'),
+    ...SKETCH.map((w) => w[0]),
+  ]),
+};

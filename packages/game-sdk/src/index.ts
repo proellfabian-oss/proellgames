@@ -8,6 +8,8 @@ export interface PlayerInfo {
   name: string;
   /** Gesetzt, wenn der Computer spielt */
   bot?: boolean;
+  /** Nur bei Teamspielen: 0 oder 1, vom Gastgeber eingeteilt */
+  team?: 0 | 1;
 }
 
 export interface GameMeta {
@@ -18,6 +20,8 @@ export interface GameMeta {
   rules: string[];
   minPlayers: number;
   maxPlayers: number;
+  /** Zwei Teams, die der Gastgeber in der Lobby einteilt. min = kleinste Teamgröße */
+  teams?: { names: [string, string]; min: number };
 }
 
 export const BOT_LEVELS = ['leicht', 'mittel', 'schwer'] as const;

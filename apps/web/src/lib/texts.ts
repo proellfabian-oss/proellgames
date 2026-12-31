@@ -2,6 +2,11 @@ import type { Texts } from '@spiele/game-sdk/i18n';
 
 /** Texte der Plattform: Startseite, Einstellungen, Lobby, Chat und Meldungen des Servers. */
 export const appTexts: Texts = {
+  Teams: ['Teams', 'Takımlar'],
+  'Teams mischen': ['Shuffle teams', 'Takımları karıştır'],
+  '{name} ins andere Team': ['Move {name} to the other team', '{name} diğer takıma geçsin'],
+  'Tippe auf einen Namen, um das Team zu wechseln.': ['Tap a name to switch teams.', 'Takım değiştirmek için bir isme dokun.'],
+  'Jedes Team braucht mindestens {n} Personen.': ['Each team needs at least {n} players.', 'Her takımda en az {n} kişi olmalı.'],
   // Allgemein
   Spielabend: ['Game Night', 'Oyun Gecesi'],
   Abbrechen: ['Cancel', 'Vazgeç'],

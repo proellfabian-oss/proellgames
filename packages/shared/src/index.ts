@@ -33,6 +33,8 @@ export const clientEvents = {
   'room:create': z.object({ withBot: z.boolean().optional() }),
   'room:add-bot': z.object({}),
   'room:bot-level': z.object({ level: z.enum(BOT_LEVELS) }),
+  /** Vollständige Einteilung für Teamspiele: Personen-ID -> Team */
+  'room:teams': z.object({ teams: z.record(id, z.union([z.literal(0), z.literal(1)])).refine((t) => Object.keys(t).length <= MAX_MEMBERS) }),
   'room:enter': z.object({ code: codeSchema }),
   'room:leave': z.object({}),
   'room:kick': z.object({ playerId: id }),
@@ -56,6 +58,20 @@ export type ClientEvent = keyof typeof clientEvents;
 export type ClientPayload<E extends ClientEvent> = z.input<(typeof clientEvents)[E]>;
 
 export type Ack<T = unknown> = { ok: true; data: T } | { ok: false; error: string; temporary?: boolean };
+
+export type Teams = Record<string, 0 | 1>;
+/** Wer noch nicht eingeteilt ist, kommt der Reihe nach ins kleinere Team. Lobby und Server rechnen damit gleich. */
+export function splitTeams(playerIds: string[], fixed: Teams): Teams {
+  const teams: Teams = {};
+  const size = [0, 0];
+  const put = (id: string, team: 0 | 1) => {
+    teams[id] = team;
+    size[team]!++;
+  };
+  for (const id of playerIds) if (fixed[id] !== undefined) put(id, fixed[id]);
+  for (const id of playerIds) if (teams[id] === undefined) put(id, size[1]! < size[0]! ? 1 : 0);
+  return teams;
+}
 
 /** Punkte für die Rangliste des Raums */
 export const ROOM_POINTS = { win: 3, draw: 1 };
@@ -87,6 +103,8 @@ export interface RoomView {
   /** Rangliste über alle Spiele, beste Person zuerst. Enthält nur, wer schon gespielt hat. */
   scores: ScoreView[];
   botLevel: BotLevel;
+  /** Vom Gastgeber eingeteilt; der Rest wird mit splitTeams aufgefüllt */
+  teams: Teams;
   selectedGameId: string | null;
   game: {
     gameId: string;
