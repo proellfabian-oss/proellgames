@@ -18,7 +18,7 @@ export default function Board({ view, players, you, result, sendMove, playSound 
   const myTurn = !result && current === you;
   const name = (id: string | undefined) => (id === you ? t('Du') : (players.find((p) => p.id === id)?.name ?? t('Jemand')));
   const hand = view.hand ?? [];
-  const playable = (c: Card) => myTurn && (view.drawn === null || view.drawn === c.id) && canPlay(c, view.top, view.color);
+  const playable = (c: Card) => myTurn && !view.doubt && (view.drawn === null || view.drawn === c.id) && canPlay(c, view.top, view.color);
 
   const root = useRef<HTMLDivElement>(null);
   useFlip(root);
@@ -95,9 +95,9 @@ export default function Board({ view, players, you, result, sendMove, playSound 
               type="button"
               data-spot="deck"
               className="lk-card lk-big lk-back"
-              aria-disabled={!myTurn || view.drawn !== null}
-              data-ok={myTurn && view.drawn === null}
-              onClick={() => myTurn && view.drawn === null && sendMove({ type: 'draw' })}
+              aria-disabled={!myTurn || view.drawn !== null || !!view.doubt}
+              data-ok={myTurn && view.drawn === null && !view.doubt}
+              onClick={() => myTurn && view.drawn === null && !view.doubt && sendMove({ type: 'draw' })}
             >
               <span className="text-base">{t('Ziehen')}</span>
             </button>
@@ -127,7 +127,17 @@ export default function Board({ view, players, you, result, sendMove, playSound 
 
       {view.hand && (
         <div>
-          {myTurn && (view.drawn !== null || hand.length === 2) && (
+          {myTurn && view.doubt && (
+            <div className="lk-doubt mb-2 grid gap-1.5 text-center">
+              <p className="font-semibold">{t('{name} legt +4. Glaubst du das?', { name: name(view.doubt) })}</p>
+              <div className="flex justify-center gap-2">
+                <button type="button" className="btn" onClick={() => sendMove({ type: 'accept' })}>{t('4 Karten ziehen')}</button>
+                <button type="button" className="btn btn-primary" onClick={() => sendMove({ type: 'doubt' })}>{t('Anzweifeln')}</button>
+              </div>
+              <p className="text-sm text-muted">{t('Zu Unrecht gezweifelt: Du ziehst 6.')}</p>
+            </div>
+          )}
+          {myTurn && !view.doubt && (view.drawn !== null || hand.length === 2) && (
             <div className="mb-2 flex justify-center gap-2">
               {view.drawn !== null && (
                 <button type="button" className="btn" onClick={() => sendMove({ type: 'pass' })}>{t('Karte behalten')}</button>
@@ -157,6 +167,9 @@ export default function Board({ view, players, you, result, sendMove, playSound 
 
 function describe(e: LastEvent, name: (id?: string) => string, you: string | null): string {
   const mine = e.by === you;
+  if (e.action === 'accept') return mine ? t('Du ziehst {n} Karten und setzt aus.', { n: e.drawn! }) : t('{name} zieht {n} Karten und setzt aus.', { name: name(e.by), n: e.drawn! });
+  if (e.action === 'wrong') return mine ? t('Die +4 war erlaubt! Du ziehst {n} Karten und setzt aus.', { n: e.drawn! }) : t('{name} zweifelt zu Unrecht und zieht {n} Karten.', { name: name(e.by), n: e.drawn! });
+  if (e.action === 'caught') return e.target === you ? t('Erwischt! Du ziehst {n} Karten.', { n: e.drawn! }) : t('Erwischt! {name} zieht {n} Karten.', { name: name(e.target), n: e.drawn! });
   if (e.action === 'draw') return mine ? t('Du hast gezogen.') : t('{name} hat gezogen.', { name: name(e.by) });
   if (e.action === 'pass') return mine ? t('Du hast nicht gelegt.') : t('{name} legt nicht.', { name: name(e.by) });
   const parts: string[] = [];

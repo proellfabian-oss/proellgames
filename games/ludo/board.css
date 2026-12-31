@@ -1,12 +1,17 @@
-.ld-0 { --ld: #e0a526; }
-.ld-1 { --ld: #cf4f3d; }
-.ld-2 { --ld: #2f9a72; }
+.ld-0 { --ld: #cf4f3d; }
+.ld-1 { --ld: #2f9a72; }
+.ld-2 { --ld: #d99a12; }
 .ld-3 { --ld: #3b78bf; }
 .ld-board { position: relative; width: min(100%, 38rem, 100dvh - 18rem); min-width: min(100%, 17rem); aspect-ratio: 1; margin-inline: auto; border-radius: 1rem; background: var(--surface); border: 1px solid var(--line); }
-.ld-spot { position: absolute; width: 9.09%; height: 9.09%; padding: 0.7%; }
-.ld-spot > i { display: block; width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--muted); background: var(--bg); }
-.ld-spot[data-tint='true'] > i { border-color: var(--ld); background: color-mix(in srgb, var(--ld) 35%, var(--bg)); }
-.ld-piece { position: absolute; width: 9.09%; height: 9.09%; padding: 0; display: grid; place-items: center; transition: left var(--step) ease-in-out, top var(--step) ease-in-out; }
+.ld-field { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.ld-yard { fill: var(--surface); }
+.ld-nest { fill: color-mix(in srgb, var(--ld) 30%, var(--bg)); stroke: var(--ld); stroke-width: 0.06; }
+.ld-cell { fill: var(--bg); stroke: var(--muted); stroke-width: 0.03; }
+.ld-cell[data-tint='true'] { fill: color-mix(in srgb, var(--ld) 70%, var(--bg)); }
+.ld-goal { stroke: var(--surface); stroke-width: 0.05; }
+.ld-star { fill: none; stroke: var(--muted); stroke-width: 0.06; stroke-linejoin: round; }
+.ld-star[data-start='true'] { stroke: #fff; }
+.ld-piece { position: absolute; width: 9%; height: 9%; padding: 0; display: grid; place-items: center; transition: left var(--step) ease-in-out, top var(--step) ease-in-out, translate 200ms; }
 /* Heimweg einer geschlagenen Figur: langer Bogen */
 .ld-piece[data-home='true'] { z-index: 3; transition: left 600ms cubic-bezier(0.5, 0, 0.3, 1), top 600ms cubic-bezier(0.5, 0, 0.3, 1); }
 .ld-piece[data-start='true'] { z-index: 3; transition-duration: 420ms; }
@@ -14,11 +19,11 @@
 .ld-piece[data-hop='1'] > i { animation: ld-b var(--step) ease-in-out; }
 @keyframes ld-a { 50% { transform: translateY(-38%) scale(1.12); } }
 @keyframes ld-b { 50% { transform: translateY(-38%) scale(1.12); } }
-.ld-piece > i { display: grid; place-items: center; width: 74%; height: 74%; border-radius: 50%; background: var(--ld); border: 2px solid #fff; box-shadow: 0 2px 4px rgb(0 0 0 / 0.5); color: #fff; }
+.ld-piece > i { scale: var(--crowd); transition: scale 200ms; display: grid; place-items: center; width: 72%; height: 72%; border-radius: 50%; background: var(--ld); border: 2px solid #fff; box-shadow: 0 2px 4px rgb(0 0 0 / 0.5); color: #fff; }
 .ld-piece svg { width: 52%; }
 .ld-piece[data-ok='true'] { cursor: pointer; z-index: 2; }
 /* Größere Tippfläche, als die Figur aussieht */
-.ld-piece[data-ok='true']::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+.ld-piece[data-ok='true']::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
 .ld-piece[data-ok='true'] > i { outline: 3px solid var(--text); outline-offset: 1px; animation: ld-ready 900ms ease-in-out infinite alternate; }
 @keyframes ld-ready { to { transform: scale(1.12); } }
 @media (orientation: landscape) and (max-height: 500px) {

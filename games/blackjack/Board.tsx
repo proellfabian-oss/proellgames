@@ -3,7 +3,7 @@ import { t } from '@spiele/game-sdk/i18n';
 import { useCount, useFlip } from '@spiele/game-sdk/motion';
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import './board.css';
-import { type Card, MIN_BET, type Move, type Outcome, total, type View } from './logic.ts';
+import { activeHand, canSplit, type Card, type HandResult, insurancePrice, MIN_BET, type Move, type Outcome, total, type View } from './logic.ts';
 
 const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const suits = [
@@ -50,7 +50,7 @@ export default function Board({ view, players, you, result, sendMove, serverNow,
   const myChips = you ? view.chips[you] : undefined;
   const myTurn = !result && phase === 'play' && view.current === you;
 
-  const count = view.dealer.length + Object.values(view.hands).reduce((n, h) => n + h.cards.length, 0);
+  const count = view.dealer.length + Object.values(view.hands).flat().reduce((n, h) => n + h.cards.length, 0);
   const heard = useRef(count);
   useEffect(() => {
     if (count > heard.current) playSound('place');
@@ -67,6 +67,10 @@ export default function Board({ view, players, you, result, sendMove, serverNow,
   // Der eigene Platz steht vorne, die Reihenfolge bleibt.
   const me = Math.max(0, view.order.indexOf(you ?? ''));
   const seats = [...view.order.slice(me), ...view.order.slice(0, me)];
+  const stake = (id: string) => view.hands[id]?.reduce((n, h) => n + h.bet, 0) ?? view.bets[id]!;
+  const mine = you ? activeHand(view.hands[you]) : undefined;
+  const splittable = !!mine && canSplit(view.hands[you!]!, myChips!);
+  const price = you && view.hands[you] ? insurancePrice(view.bets[you]!) : 0;
   const waiting = view.order.filter((id) => !view.bets[id] && view.chips[id]! >= MIN_BET);
   return (
     <div className="bj" ref={root}>
@@ -81,17 +85,27 @@ export default function Board({ view, players, you, result, sendMove, serverNow,
         </div>
         <div className="bj-seats">
           {seats.map((id) => {
-            const hand = view.hands[id];
+            const hands = view.hands[id];
+            const active = phase === 'play' && id === view.current ? activeHand(hands) : undefined;
             const done = view.outcomes[id];
             return (
-              <div key={id} className="bj-seat" aria-current={(!result && phase === 'play' && id === view.current) || undefined} data-out={!hand && !view.bets[id] && view.chips[id]! < MIN_BET}>
+              <div key={id} className="bj-seat" aria-current={(!result && phase === 'play' && id === view.current) || undefined} data-out={!hands && !view.bets[id] && view.chips[id]! < MIN_BET}>
                 <strong className="max-w-full truncate">{name(id)}</strong>
-                <Hand key={round} cards={hand?.cards ?? []} owner={`${id}-${round}`}>
-                  {done && <span className="bj-result" data-good={done.gain > 0} data-bad={done.gain < 0}>{t(outcomeNames[done.outcome])}{done.gain !== 0 && ` ${done.gain > 0 ? '+' : '−'}${Math.abs(done.gain)}`}</span>}
-                </Hand>
+                <div className="bj-hands">
+                  {(hands ?? [{ cards: [], bet: 0 }]).map((hand, i, { length }) => (
+                    <div key={`${round}-${i}`} className="bj-one" data-active={length > 1 && hand === active}>
+                      <Hand cards={hand.cards} owner={`${id}-${round}-${i}`}>
+                        {length > 1 && !done && <span className="text-xs tabular-nums">{hand.bet}</span>}
+                        {done?.hands[i] && <Result {...done.hands[i]} />}
+                      </Hand>
+                    </div>
+                  ))}
+                </div>
+                {!!done?.insurance && <span className="text-xs">{t('Versicherung')} {signed(done.insurance)}</span>}
                 <span className="flex flex-wrap items-center justify-center gap-x-2 text-sm tabular-nums">
                   <Chips value={view.chips[id]!} />
-                  {view.bets[id] !== undefined && <span key={view.bets[id]} className="bj-bet" title={t('Einsatz: {n}', { n: view.bets[id]! })}><i />{view.bets[id]}</span>}
+                  {view.bets[id] !== undefined && <span key={stake(id)} className="bj-bet" title={t('Einsatz: {n}', { n: stake(id) })}><i />{stake(id)}</span>}
+                  {!!view.insurance[id] && !done && <span className="bj-bet" title={t('Versicherung')}>🛡️ {view.insurance[id]}</span>}
                 </span>
               </div>
             );
@@ -105,11 +119,22 @@ export default function Board({ view, players, you, result, sendMove, serverNow,
           {phase === 'bet' ? (
             myChips !== undefined && myChips >= MIN_BET && !view.bets[you!] ? <Bet key={round} chips={myChips} onBet={(amount) => sendMove({ type: 'bet', round, amount })} />
               : <p className="text-center">{myChips !== undefined && !view.bets[you!] ? t('Keine Chips mehr. Du schaust zu.') : t('Warte auf: {names}', { names: waiting.map(name).join(', ') })}</p>
+          ) : phase === 'insure' ? (
+            price > 0 && view.insurance[you!] === undefined && myChips! >= price ? (
+              <>
+                <p className="text-center font-semibold">{t('Die Bank zeigt ein Ass. Willst du dich versichern?')}</p>
+                <div className="grid w-full max-w-md grid-cols-2 gap-2">
+                  <button type="button" className="btn" onClick={() => sendMove({ type: 'insure', round, yes: false })}>{t('Nein danke')}</button>
+                  <button type="button" className="btn btn-primary" onClick={() => sendMove({ type: 'insure', round, yes: true })}>{t('Für {n} versichern', { n: price })}</button>
+                </div>
+              </>
+            ) : <p className="text-center">{t('Die Bank zeigt ein Ass. Die anderen überlegen …')}</p>
           ) : myTurn ? (
             <div className="grid w-full max-w-md grid-cols-2 gap-2">
               <button type="button" className="btn btn-primary text-lg" onClick={() => sendMove({ type: 'hit', round })}>{t('Karte')}</button>
               <button type="button" className="btn text-lg" onClick={() => sendMove({ type: 'stand', round })}>{t('Halten')}</button>
-              {view.hands[you!]!.cards.length === 2 && myChips! >= view.bets[you!]! && <button type="button" className="btn col-span-2" onClick={() => sendMove({ type: 'double', round })}>{t('Verdoppeln')}</button>}
+              {mine && mine.cards.length === 2 && myChips! >= mine.bet && <button type="button" className={`btn ${splittable ? '' : 'col-span-2'}`} onClick={() => sendMove({ type: 'double', round })}>{t('Verdoppeln')}</button>}
+              {splittable && <button type="button" className="btn" onClick={() => sendMove({ type: 'split', round })}>{t('Teilen')}</button>}
             </div>
           ) : phase === 'reveal' ? (
             you && (view.ready.includes(you) ? <p className="text-center">{t('Du bist dabei. Gleich geht es weiter …')}</p> : <button type="button" className="btn btn-primary w-full max-w-md" onClick={() => sendMove({ type: 'ready', round })}>{t('Weiter')}</button>)
@@ -120,6 +145,11 @@ export default function Board({ view, players, you, result, sendMove, serverNow,
       )}
     </div>
   );
+}
+
+const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
+function Result({ outcome, gain }: HandResult) {
+  return <span className="bj-result" data-good={gain > 0} data-bad={gain < 0}>{t(outcomeNames[outcome])}{gain !== 0 && ` ${signed(gain)}`}</span>;
 }
 
 function Clock({ until, now, hidden }: { until: number; now(): number; hidden: boolean }) {

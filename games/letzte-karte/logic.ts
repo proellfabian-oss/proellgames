@@ -25,12 +25,15 @@ const moveSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('draw') }),
   z.object({ type: z.literal('pass') }),
+  /** Antwort auf eine +4: ziehen oder anzweifeln */
+  z.object({ type: z.literal('accept') }),
+  z.object({ type: z.literal('doubt') }),
 ]);
 export type Move = z.infer<typeof moveSchema>;
 
 export interface LastEvent {
   by: string;
-  action: 'play' | 'draw' | 'pass';
+  action: 'play' | 'draw' | 'pass' | 'start' | 'accept' | 'caught' | 'wrong';
   /** Wer durch die Karte aussetzen oder ziehen muss. */
   target?: string;
   drawn?: number;
@@ -54,6 +57,8 @@ export interface State {
   /** Züge in Folge, in denen niemand legen oder ziehen konnte. */
   stuck: number;
   winner: string | null;
+  /** Eine +4 liegt, und die Person am Zug muss antworten. guilty = by hätte die Farbe bedienen können. */
+  doubt?: { by: string; guilty: boolean } | null;
   /** Fehlt in Partien aus Version 1.4 und älter, die noch Orange und Violett hatten. */
   classic?: true;
 }
@@ -68,6 +73,8 @@ export interface View {
   direction: 1 | -1;
   drawn: number | null;
   last: LastEvent | null;
+  /** Wer die +4 gelegt hat, auf die gerade geantwortet wird */
+  doubt: string | null;
 }
 
 /** Stellt eine ältere laufende Partie auf die neuen Farben um. */
@@ -139,23 +146,26 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
       `Alle beginnen mit ${HAND_SIZE} Karten. Lege eine Karte, die in Farbe oder Zeichen zur obersten Karte passt.`,
       'Passt nichts oder willst du nicht legen, zieh eine Karte. Passt sie, darfst du sie sofort legen.',
       'Aussetzen: Die nächste Person ist nicht dran. Richtungswechsel: Es geht andersherum weiter, zu zweit bist du gleich noch einmal dran.',
-      '+2 und +4: Die nächste Person zieht so viele Karten und setzt aus. Weitergeben geht nicht.',
-      'Farbwechsel und +4 passen immer. Du bestimmst die neue Farbe.',
+      '+2: Die nächste Person zieht zwei Karten und setzt aus. Weitergeben geht nicht.',
+      'Der Farbwechsel passt immer. Du bestimmst die neue Farbe.',
+      '+4: Du bestimmst die Farbe, die nächste Person zieht vier Karten und setzt aus. Erlaubt ist das nur, wenn du keine Karte in der liegenden Farbe hast.',
+      'Eine +4 darf man anzweifeln. War sie nicht erlaubt, zieht vier, wer sie gelegt hat. War sie erlaubt, zieht sechs und setzt aus, wer gezweifelt hat.',
+      'Ist die erste offene Karte eine Aktionskarte, wirkt sie sofort auf die Person, die beginnt.',
       `Bevor du deine vorletzte Karte legst, tippe auf „Uno!“. Vergisst du es, ziehst du ${PENALTY} Karten.`,
       'Wer zuerst keine Karte mehr hat, gewinnt.',
     ],
     minPlayers: 2,
-    maxPlayers: 8,
+    maxPlayers: 10,
   },
   moveSchema,
 
   setup({ players, random }) {
     const pile = shuffle(createDeck(), random);
     const hands = Object.fromEntries(players.map((p) => [p.id, pile.splice(-HAND_SIZE)]));
-    // Die Startkarte ist immer eine Zahl, damit niemand vor dem ersten Zug bestraft wird.
-    const start = pile.findLastIndex((c) => /^\d$/.test(c.value));
+    // Farbwechsel und +4 können nicht oben liegen, sie werden zurückgelegt.
+    const start = pile.findLastIndex((c) => c.color !== null);
     const [first] = pile.splice(start, 1);
-    return {
+    const state: State = {
       order: players.map((p) => p.id),
       hands,
       pile,
@@ -167,14 +177,41 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
       last: null,
       stuck: 0,
       winner: null,
+      doubt: null,
       classic: true,
     };
+    const target = state.order[0]!;
+    if (first!.value === 'richtung') {
+      // Wer gegeben hat, beginnt, und es geht andersherum.
+      state.direction = -1;
+      state.turn = state.order.length - 1;
+    } else if (first!.value === 'aussetzen' || first!.value === 'plus2') {
+      state.last = { by: target, action: 'start', target };
+      if (first!.value === 'plus2') state.last.drawn = drawCards(state, target, 2, random).length;
+      state.turn = 1;
+    }
+    return state;
   },
 
   applyMove(old, move, playerId, { random }) {
     const state = renew(old);
     if (state.order[state.turn] !== playerId) return { ok: false, error: 'Du bist gerade nicht am Zug.' };
     const hand = state.hands[playerId]!;
+
+    if (move.type === 'accept' || move.type === 'doubt') {
+      if (!state.doubt) return { ok: false, error: 'Gerade liegt keine +4, die dich trifft.' };
+      const { by, guilty } = state.doubt;
+      state.doubt = null;
+      if (move.type === 'doubt' && guilty) {
+        // Erwischt: Die andere Person zieht, und du spielst normal weiter.
+        state.last = { by: playerId, action: 'caught', target: by, drawn: drawCards(state, by, 4, random).length };
+        return { ok: true, state };
+      }
+      state.last = { by: playerId, action: move.type === 'doubt' ? 'wrong' : 'accept', drawn: drawCards(state, playerId, move.type === 'doubt' ? 6 : 4, random).length };
+      advance(state);
+      return { ok: true, state };
+    }
+    if (state.doubt) return { ok: false, error: 'Zieh die vier Karten oder zweifle die +4 an.' };
 
     if (move.type === 'pass') {
       if (state.drawn === null) return { ok: false, error: 'Zieh zuerst eine Karte.' };
@@ -211,6 +248,8 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
     const color = card.color ?? move.color;
     if (!color) return { ok: false, error: 'Wähle eine Farbe.' };
 
+    // Eine +4 ist nur erlaubt, wenn man die liegende Farbe nicht bedienen kann.
+    const guilty = hand.some((c) => c.color === state.color);
     hand.splice(index, 1);
     state.discard.push(card);
     state.color = color;
@@ -230,12 +269,11 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
       state.direction = state.direction === 1 ? -1 : 1;
       if (state.order.length === 2) steps = 2;
     }
-    if (card.value === 'aussetzen' || card.value === 'plus2' || card.value === 'plus4') {
+    if (card.value === 'plus4') state.doubt = { by: playerId, guilty };
+    if (card.value === 'aussetzen' || card.value === 'plus2') {
       const target = state.order[seat(state, 1)]!;
       state.last.target = target;
-      if (card.value !== 'aussetzen') {
-        state.last.drawn = drawCards(state, target, card.value === 'plus2' ? 2 : 4, random).length;
-      }
+      if (card.value === 'plus2') state.last.drawn = drawCards(state, target, 2, random).length;
       steps = 2;
     }
     advance(state, steps);
@@ -254,6 +292,7 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
       direction: state.direction,
       drawn: playerId === state.order[state.turn] ? state.drawn : null,
       last: state.last,
+      doubt: state.doubt?.by ?? null,
     };
   },
 
@@ -263,6 +302,11 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
   bot(view, playerId, { random, level }) {
     if (view.order[view.turn] !== playerId || !view.hand) return null;
     const hand = view.hand;
+    if (view.doubt) {
+      // Wer noch viele Karten hat, hatte die Farbe wahrscheinlich.
+      const suspicious = view.counts[view.doubt]! >= 4;
+      return { type: random() < { leicht: 0.15, mittel: 0.25, schwer: suspicious ? 0.4 : 0.05 }[level] ? 'doubt' : 'accept' };
+    }
     const options = hand.filter((c) => (view.drawn === null || c.id === view.drawn) && canPlay(c, view.top, view.color));
     if (options.length === 0) return { type: view.drawn === null ? 'draw' : 'pass' };
     const count = (color: Color) => hand.filter((c) => c.color === color).length;
@@ -270,6 +314,8 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
     const danger = view.counts[view.order[(view.turn + step) % view.order.length]!]! <= 2;
     const worth = (c: Card) => {
       if (level === 'leicht') return random();
+      // Eine unerlaubte +4 kann auffliegen.
+      if (c.value === 'plus4' && count(view.color) > 0) return -30;
       // Farbwechsel und +4 aufheben, Aktionskarten bevorzugen
       const plain = /^\d$/.test(c.value);
       if (level === 'mittel') return (c.color === null ? 0 : plain ? 1 : 2) + random();
@@ -287,6 +333,7 @@ export const letzteKarte: GameDefinition<State, Move, View> = {
     const index = state.order.indexOf(playerId);
     if (index < 0) return state;
     const wasTurn = index === state.turn;
+    if (wasTurn || state.doubt?.by === playerId) state.doubt = null;
     state.order.splice(index, 1);
     state.pile.unshift(...state.hands[playerId]!);
     delete state.hands[playerId];

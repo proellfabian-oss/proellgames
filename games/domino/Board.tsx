@@ -3,7 +3,7 @@ import { t } from '@spiele/game-sdk/i18n';
 import { fly, useFlip } from '@spiele/game-sdk/motion';
 import { useEffect, useRef, useState } from 'react';
 import './board.css';
-import { ends, type Move, type Side, sides, type Tile, type View } from './logic.ts';
+import { ends, type Move, type Side, sides, TARGET, type Tile, type View } from './logic.ts';
 
 const pips: number[][] = [[], [4], [2, 6], [2, 4, 6], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const Half = ({ n }: { n: number }) => <i>{Array.from({ length: 9 }, (_, i) => <b key={i} data-on={pips[n]!.includes(i)} />)}</i>;
@@ -14,7 +14,8 @@ const TileFace = ({ tile, end, from }: { tile: Tile; end?: boolean; from: string
 export default function Board({ view, players, you, result, sendMove, playSound }: GameBoardProps<View, Move>) {
   const [picked, setPicked] = useState<number | null>(null);
   const current = view.order[view.turn]!;
-  const myTurn = !result && current === you;
+  const { pause } = view;
+  const myTurn = !result && !pause && current === you;
   const name = (id: string) => (id === you ? t('Du') : (players.find((p) => p.id === id)?.name ?? '?'));
   const hand = view.hand ?? [];
   const stuck = myTurn && hand.every((tile) => sides(tile, view.line).length === 0);
@@ -37,7 +38,7 @@ export default function Board({ view, players, you, result, sendMove, playSound 
     if (view.line.length > length.current) playSound('place');
     length.current = view.line.length;
     setPicked(null);
-  }, [view.line.length, view.turn, playSound]);
+  }, [view.line.length, view.round, view.turn, playSound]);
 
   function play(tile: Tile, side?: Side) {
     const fits = sides(tile, view.line);
@@ -62,8 +63,8 @@ export default function Board({ view, players, you, result, sendMove, playSound 
           {view.order.map((id) => (
             <li key={id} data-spot={id} aria-current={(!result && id === current) || undefined} className={`flex max-w-44 items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 ${!result && id === current ? 'border-accent bg-surface' : 'border-line text-muted'}`}>
               <span className="truncate font-semibold">{name(id)}</span>
-              <span className="font-display font-bold">{view.counts[id]}</span>
-              {view.pips && <span className="text-sm">{t('({n} Augen)', { n: view.pips[id]! })}</span>}
+              <span className="whitespace-nowrap font-display font-bold" title={t('{n} Punkte', { n: view.scores[id]! })}>{view.scores[id]}<span className="font-normal text-muted">/{TARGET}</span></span>
+              <span className="whitespace-nowrap text-sm">{view.pips ? t('({n} Augen)', { n: view.pips[id]! }) : <><span className="dm-back dm-few" aria-hidden="true" />{view.counts[id]}</>}</span>
             </li>
           ))}
         </ul>
@@ -71,10 +72,17 @@ export default function Board({ view, players, you, result, sendMove, playSound 
           {view.line.map((tile, i) => <TileFace key={tile.id} tile={tile} end={i === 0 || i === view.line.length - 1} from={view.last?.by} />)}
         </div>
         <p className="mt-2 mb-2 min-h-6 text-center text-muted" aria-live="polite">
-          {story} {!result && <strong className={myTurn ? 'text-text' : ''}>{myTurn ? t('Du bist dran.') : t('{name} ist dran.', { name: name(current) })}</strong>} <span className="whitespace-nowrap"><span className="dm-back dm-stock" data-spot="stock" aria-hidden="true" /> {t('Vorrat: {n}', { n: view.stock })}</span>
+          {story} {!result && !pause && <strong className={myTurn ? 'text-text' : ''}>{myTurn ? t('Du bist dran.') : t('{name} ist dran.', { name: name(current) })}</strong>} <span className="whitespace-nowrap"><span className="dm-back dm-stock" data-spot="stock" aria-hidden="true" /> {t('Vorrat: {n}', { n: view.stock })}</span>
         </p>
       </div>
-      {view.hand && (
+      {pause && !result ? (
+        <div className="grid justify-items-center gap-3 text-center" aria-live="polite">
+          <p className="font-display text-lg font-bold">
+            {pause.winners.length === 0 ? t('Gleichstand: Keine Punkte in dieser Runde.') : pause.winners[0] === you ? t('Du gewinnst die Runde: +{n} Punkte', { n: pause.points }) : t('{name} gewinnt die Runde: +{n} Punkte', { name: name(pause.winners[0]!), n: pause.points })}
+          </p>
+          {you && view.hand && (pause.ready.includes(you) ? <p>{t('Du bist dabei. Gleich geht es weiter …')}</p> : <button type="button" className="btn btn-primary w-full max-w-sm" onClick={() => sendMove({ type: 'ready', round: view.round })}>{t('Nächste Runde')}</button>)}
+        </div>
+      ) : view.hand && (
         <div>
           {chosen && (
             <div className="mb-3 flex justify-center gap-2">

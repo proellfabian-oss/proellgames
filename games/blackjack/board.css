@@ -7,6 +7,9 @@
 .bj-seat { flex: 1 1 5.6rem; max-width: 15rem; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 0; padding: 0.3rem 0.2rem 0.4rem; border-radius: 0.9rem; border: 2px solid transparent; background: rgb(0 0 0 / 0.24); transition: border-color 250ms, background-color 250ms, opacity 300ms; }
 .bj-seat[aria-current='true'] { border-color: #ffd25e; background: rgb(0 0 0 / 0.45); }
 .bj-seat[data-out='true'] { opacity: 0.5; }
+.bj-hands { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; max-width: 100%; }
+.bj-one { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.15rem; border-radius: 0.6rem; border: 2px solid transparent; }
+.bj-one[data-active='true'] { border-color: #ffd25e; }
 .bj-hand { display: flex; justify-content: center; min-height: calc(var(--bj-w) * 1.4); padding-left: calc(var(--bj-w) * 0.45); }
 .bj-card { position: relative; flex: none; width: var(--bj-w); aspect-ratio: 5 / 7; margin-left: calc(var(--bj-w) * -0.45); border-radius: 0.4rem; background: #fffdf8; color: #1d2421; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25), 0 2px 4px rgb(0 0 0 / 0.4); font: 800 calc(var(--bj-w) * 0.42) / 1 var(--font-display); }
 /* Viele Karten rücken enger zusammen. */
@@ -40,3 +43,8 @@
   .bj-table { padding: 0.25rem; border-width: 0.25rem; } .bj-seats { margin-top: 0.3rem; gap: 0.3rem; } .bj-seat { flex-basis: 6.2rem; padding: 0.15rem 0.3rem; gap: 0.1rem; }
   .bj-panel { min-height: 0; margin-top: 0; padding: 0; top: 0; bottom: auto; gap: 0.4rem; } .bj-chip { width: 2.6rem; height: 2.6rem; font-size: 0.85rem; }
 }
+/* Geteilte Hände bekommen eine ganze Zeile und liegen nebeneinander. */
+.bj-seat:has(.bj-one:nth-child(2)) { flex-basis: 100%; max-width: none; --bj-w: 2.1rem; }
+.bj-seat:has(.bj-one:nth-child(2)) .bj-hands { flex-wrap: nowrap; }
+@media (min-width: 640px) and (min-height: 501px) { .bj-seat:has(.bj-one:nth-child(2)) { --bj-w: 3.6rem; } }
+@media (orientation: landscape) and (max-height: 500px) { .bj-seat:has(.bj-one:nth-child(2)) { flex-basis: 60%; --bj-w: 1.9rem; } }
