@@ -4,15 +4,17 @@ import { getLang, LANGUAGES, t } from '@spiele/game-sdk/i18n';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import './board.css';
 import { EMOJIS, type Triple } from './cards.ts';
-import { MAX_TEXT, type Mode, type Move, PICK_MS, PLAY_MS, RECAP_MS, STEPS, type Team, type View } from './logic.ts';
-import { Track } from './Track.tsx';
+import { Icon } from './Icon.tsx';
+import { MAX_TEXT, type Mode, type Move, MODES, PICK_MS, PLAY_MS, READY_MS, RECAP_MS, STEPS, type Team, type View } from './logic.ts';
+import { fieldMode, GOAL, isOpen } from './track.ts';
+import { Star, Track } from './Track.tsx';
 
 type Props = GameBoardProps<View, Move>;
 const mineOf = (words: Triple) => words[Object.keys(LANGUAGES).indexOf(getLang())] ?? words[0];
-const MODE: Record<Mode, { icon: string; name: string; how: string }> = {
-  talk: { icon: '💬', name: 'Reden', how: 'Erklär es laut oder schreib es.' },
-  mime: { icon: '🎭', name: 'Zeigen', how: 'Spiel es ohne Worte vor oder nimm Emojis.' },
-  draw: { icon: '✏️', name: 'Malen', how: 'Zeichne es, ohne Buchstaben und Zahlen.' },
+const MODE: Record<Mode, { name: string; how: string }> = {
+  talk: { name: 'Reden', how: 'Erklär es laut oder schreib es.' },
+  mime: { name: 'Zeigen', how: 'Spiel es ohne Worte vor oder nimm Emojis.' },
+  draw: { name: 'Malen', how: 'Zeichne es, ohne Buchstaben und Zahlen.' },
 };
 const TEAMS = ['Team Rot', 'Team Blau'];
 const LEVEL = { 3: 'leicht', 4: 'mittel', 5: 'schwer' };
@@ -25,7 +27,7 @@ export default function Board(props: Props) {
   const guessing = !result && !!you && view.guessers.includes(you);
   const team = view.team[view.actor]!;
   const left = useSeconds(view.until, serverNow);
-  const total = { pick: PICK_MS, play: PLAY_MS, recap: RECAP_MS, over: 1 }[phase] / 1000;
+  const total = { pick: PICK_MS, ready: READY_MS, play: PLAY_MS, recap: RECAP_MS, over: 1 }[phase] / 1000;
 
   const points = view.pos[0] + view.pos[1];
   const heard = useRef(points);
@@ -37,8 +39,9 @@ export default function Board(props: Props) {
     if (phase === 'pick' && acting) playSound('turn');
   }, [phase, view.round, acting, playSound]);
 
-  // Beim Aussuchen und Auflösen steht das Brett im Mittelpunkt, während der Aufgabe rückt es nach unten.
-  const track = <Track key={phase === 'recap' ? 'recap' : 'still'} pos={view.pos} moved={phase === 'recap' ? view.last : null} names={TEAMS} onStep={() => playSound('step')} />;
+  // Beim Aussuchen und Auflösen steht das Brett im Mittelpunkt. Während der Aufgabe zeigen die Teamkarten den Stand, auf großen Schirmen auch das Brett.
+  const track = <><Track key={phase === 'recap' ? 'recap' : 'still'} pos={view.pos} moved={phase === 'recap' ? view.last : null} next={phase === 'pick' && !result ? team : null} names={TEAMS} onStep={() => playSound('step')} /><Legend /></>;
+  const task = <span className={`rz-chip rz-on-${mode}`}><Icon mode={mode} /> {t(MODE[mode].name)}</span>;
 
   return (
     <div className="zr rz" data-drawing={acting && phase === 'play' && mode === 'draw'}>
@@ -48,7 +51,7 @@ export default function Board(props: Props) {
             view.word
               ? <strong className="zr-word">{acting ? mineOf(view.word) : t('Psst! {word}', { word: mineOf(view.word) })}</strong>
               : <strong className="zr-word zr-hint" aria-label={t('Gesuchter Begriff: {hint}', { hint: mineOf(view.hint!) })}>{mineOf(view.hint!)}</strong>
-          ) : <strong className="zr-word">{!result && t(phase === 'pick' ? '{team} ist am Zug' : 'Auflösung', { team: t(TEAMS[team]!) })}</strong>}
+          ) : <strong className="zr-word">{phase === 'ready' && view.word ? (acting ? mineOf(view.word) : t('Psst! {word}', { word: mineOf(view.word) })) : !result && t(phase === 'recap' ? 'Auflösung' : '{team} ist am Zug', { team: t(TEAMS[team]!) })}</strong>}
           {!result && <b role="timer" aria-label={t('Noch {n} Sekunden', { n: left })} className="flex-none font-display text-lg tabular-nums">{left}</b>}
         </div>
         {!result && <div className="zr-time" data-late={phase === 'play' && left <= 10}><i style={{ width: `${Math.min(100, (left / total) * 100)}%` }} /></div>}
@@ -57,7 +60,7 @@ export default function Board(props: Props) {
           acting ? <Easel key={turn} turn={turn} strokes={view.strokes} sendMove={sendMove} /> : <div className="zr-paper"><Picture key={turn} strokes={view.strokes} /></div>
         ) : phase === 'play' ? (
           <div className="rz-stage" data-small={acting && mode === 'mime'}>
-            {view.clues.length === 0 && <p className="rz-idle"><span aria-hidden="true">{MODE[mode].icon}</span>{acting ? t(MODE[mode].how) : mode === 'talk' ? t('Hör zu oder lies hier mit.') : t('Schau genau hin!')}</p>}
+            {view.clues.length === 0 && <p className="rz-idle"><span><Icon mode={mode} /></span>{acting ? t(MODE[mode].how) : mode === 'talk' ? t('Hör zu oder lies hier mit.') : t('Schau genau hin!')}</p>}
             {mode === 'mime'
               ? <p className="rz-emojis" aria-live="polite">{view.clues.map((c, i) => <span key={i}>{c}</span>)}</p>
               : <ul className="rz-said" aria-live="polite">{view.clues.map((c, i) => ({ c, i })).reverse().map(({ c, i }) => <li key={i}>{c}</li>)}</ul>}
@@ -65,23 +68,29 @@ export default function Board(props: Props) {
         ) : (
             !result && (
               <div className="rz-stage rz-pick" aria-live="polite">
-                {phase === 'pick' ? (
+                {phase === 'pick' || phase === 'ready' ? (
                   <>
-                    <p className="font-semibold"><span aria-hidden="true">{MODE[mode].icon} </span>{acting ? t('Du bist dran: {aufgabe}!', { aufgabe: t(MODE[mode].name) }) : t('{name} ist dran: {aufgabe}.', { name: name(view.actor), aufgabe: t(MODE[mode].name) })}</p>
-                    {view.open && <p className="text-sm">⭐ {t('Sternfeld: Beide Teams raten!')}</p>}
-                    {acting ? (
+                    <p className="flex flex-wrap items-center justify-center gap-2 font-semibold">{acting ? t('Du bist dran') : t('{name} ist dran', { name: name(view.actor) })} {task}{view.open && <span className="rz-chip rz-all"><svg viewBox="-6 -6 12 12" width="1em" height="1em" aria-hidden="true"><Star /></svg> {t('Alle raten')}</span>}</p>
+                    {phase === 'ready' ? (acting ? (
                       <>
-                        <p className="text-sm text-muted">{t('Wie schwer soll der Begriff sein?')}</p>
+                        <p className="text-sm text-muted">{t('Sieh dir deinen Begriff in Ruhe an.')} {t(MODE[mode].how)}</p>
+                        <button type="button" className="btn btn-primary w-full" onClick={() => sendMove({ type: 'go', turn })}>{t('Los geht’s')}</button>
+                      </>
+                    ) : <p className="text-sm">{t('{name} sieht sich den Begriff an …', { name: name(view.actor) })}</p>) : acting ? (
+                      <>
+                        <p className="rz-ask text-sm text-muted">{t('Wie weit wollt ihr ziehen?')}</p>
                         <div className="grid w-full grid-cols-3 gap-2">
-                          {STEPS.map((n) => <button key={n} type="button" className="btn btn-primary rz-steps" aria-label={t('{stufe}, {n} Schritte', { stufe: t(LEVEL[n]), n })} onClick={() => sendMove({ type: 'pick', turn, steps: n })}><b>{n}</b><small>{t(LEVEL[n])}</small></button>)}
+                          {STEPS.map((n) => <StepButton key={n} n={n} field={view.pos[team] + n} onPick={() => sendMove({ type: 'pick', turn, steps: n })} />)}
                         </div>
                       </>
-                    ) : <p className="text-sm">{guessing ? t('Du rätst gleich mit. Mach dich bereit!') : t('{team} rät gleich.', { team: t(TEAMS[team]!) })}</p>}
+                    ) : null}
+                    {!acting && <p className="text-sm">{guessing ? t('Du rätst gleich mit. Mach dich bereit!') : t('{team} rät gleich.', { team: t(TEAMS[team]!) })}</p>}
                   </>
                 ) : view.last && (
                   <>
                     <p>{t('Gesucht war:')} <strong className="text-lg">{mineOf(view.last.word)}</strong></p>
                     <p className="font-semibold">{view.last.team === null ? t('Nicht erraten, die Figur bleibt stehen.') : t('{team} zieht {n} Felder.', { team: t(TEAMS[view.last.team]!), n: view.last.steps })}</p>
+                    {view.mayContinue && <button type="button" className="btn btn-primary w-full" onClick={() => sendMove({ type: 'next', turn })}>{t('Weiter')}</button>}
                   </>
                 )}
               </div>
@@ -99,9 +108,10 @@ export default function Board(props: Props) {
         {phase === 'play' && !result && (acting ? (
           <>
             {mode === 'talk' && <TextForm key={turn} label={t('Erklärung schreiben')} button={t('Senden')} onSend={(text) => sendMove({ type: 'say', turn, text })} />}
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex gap-2" role="group" aria-label={view.open ? t('Fertig! Wer hat es erraten?') : undefined}>
               {mode === 'mime' && view.clues.length > 0 && <button type="button" className="btn flex-none" aria-label={t('Rückgängig')} onClick={() => sendMove({ type: 'undo', turn })}><span aria-hidden="true">↩️</span></button>}
-              {view.aloud.map((n: Team) => <button key={n} type="button" className="btn btn-primary flex-1" aria-label={view.open ? t('Erraten: {team}', { team: t(TEAMS[n]!) }) : undefined} onClick={() => sendMove({ type: 'got', turn, team: n })}>{view.open ? `✓ ${t(TEAMS[n]!)}` : t('Erraten!')}</button>)}
+              <button type="button" className="btn rz-slim flex-none" onClick={() => sendMove({ type: 'fail', turn })}>{t('Aufgeben')}</button>
+              {view.aloud.map((n: Team) => <button key={n} type="button" className={`btn btn-primary rz-slim flex-1 ${view.open ? `rz-won rz-t${n}` : ''}`} aria-label={view.open ? t('Erraten: {team}', { team: t(TEAMS[n]!) }) : undefined} onClick={() => sendMove({ type: 'got', turn, team: n })}>✓ {view.open ? t(TEAMS[n]!) : t('Fertig, erraten!')}</button>)}
             </div>
           </>
         ) : guessing ? <TextForm key={turn} label={t('Was ist gemeint?')} button={t('Raten')} onSend={(text) => sendMove({ type: 'guess', turn, text })} />
@@ -122,14 +132,36 @@ export default function Board(props: Props) {
   );
 }
 
+/** Zeigt gleich mit, auf welcher Aufgabe man mit diesen Schritten landen würde. */
+function StepButton({ n, field, onPick }: { n: (typeof STEPS)[number]; field: number; onPick(): void }) {
+  const goal = field >= GOAL;
+  const next = fieldMode(field);
+  return (
+    <button type="button" className="btn btn-primary rz-steps" aria-label={t('{stufe}, {n} Schritte', { stufe: t(LEVEL[n]), n })} title={goal ? t('Danach: Ziel') : t('Danach: {aufgabe}', { aufgabe: t(MODE[next].name) })} onClick={onPick}>
+      <b>{n}</b><small>{t(LEVEL[n])}</small>
+      <span className={`rz-then ${goal ? 'rz-finish' : `rz-on-${next}`}`} aria-hidden="true">{goal ? '🏁' : <Icon mode={next} />}{isOpen(field) && <svg viewBox="-6 -6 12 12" width="1em" height="1em"><Star /></svg>}</span>
+    </button>
+  );
+}
+
+function Legend() {
+  return (
+    <ul className="rz-legend">
+      {MODES.map((m) => <li key={m}><i className={`rz-on-${m}`}><Icon mode={m} /></i>{t(MODE[m].name)}</li>)}
+      <li><svg viewBox="-6 -6 12 12" width="1.2em" height="1.2em" aria-hidden="true"><Star /></svg>{t('Alle raten')}</li>
+    </ul>
+  );
+}
+
 function Crews({ view, name, over }: { view: View; name(id: string): string; over: boolean }) {
   return (
     <div className="rz-race">
       {([0, 1] as const).map((team) => (
         <div key={team} className={`rz-team rz-t${team}`} data-active={!over && view.team[view.actor] === team}>
-          <b>{t(TEAMS[team]!)}</b>
+          <p className="flex flex-wrap items-baseline justify-between gap-x-2"><b>{t(TEAMS[team]!)}</b><small className="flex-none tabular-nums">{view.pos[team] >= GOAL ? t('Im Ziel!') : t('noch {n}', { n: GOAL - view.pos[team] })}</small></p>
+          <div className="rz-bar"><i style={{ width: `${(view.pos[team] / GOAL) * 100}%` }} /></div>
           <p className="text-sm leading-tight">{view.order.filter((id) => view.team[id] === team).map((id, i) => (
-            <span key={id}>{i > 0 && ', '}{!over && id === view.actor ? <strong>{name(id)} {MODE[view.mode].icon}</strong> : name(id)}</span>
+            <span key={id}>{i > 0 && ', '}{!over && id === view.actor ? <strong>{name(id)}</strong> : name(id)}</span>
           ))}</p>
         </div>
       ))}

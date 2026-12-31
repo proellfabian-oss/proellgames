@@ -6,6 +6,8 @@ import { fieldMode, GOAL, isOpen } from './track.ts';
 
 // Hier anpassen
 export const PICK_MS = 20_000;
+/** So lange kann man sich den Begriff in Ruhe ansehen, dann läuft die Uhr von selbst los. */
+export const READY_MS = 20_000;
 export const PLAY_MS = 60_000;
 export const RECAP_MS = 8_000;
 /** Danach gewinnt, wer weiter vorne steht. Nur damit ein vergessenes Spiel irgendwann endet. */
@@ -39,8 +41,9 @@ const moveSchema = z.discriminatedUnion('type', [
     size: z.int().min(0).max(SIZES.length - 1),
     points: z.string().max(MAX_PART).regex(/^([0-9a-v]{4})+$/),
   }),
-  z.object({ type: z.enum(['undo', 'clear']), turn }),
-  /** Laut erraten. Raten beide Teams, muss das Team dabeistehen. */
+  /** go: Uhr starten, fail: aufgeben, next: nach der Auflösung gleich weiter */
+  z.object({ type: z.enum(['undo', 'clear', 'go', 'fail', 'next']), turn }),
+  /** Fertig, laut erraten. Raten beide Teams, muss das Team dabeistehen. */
   z.object({ type: z.literal('got'), turn, team: z.union([z.literal(0), z.literal(1)]).optional() }),
   z.object({ type: z.literal('guess'), turn, text: z.string().max(200) }),
 ]);
@@ -51,7 +54,7 @@ export interface State {
   order: string[];
   bots: string[];
   team: Record<string, Team>;
-  phase: 'pick' | 'play' | 'recap' | 'over';
+  phase: 'pick' | 'ready' | 'play' | 'recap' | 'over';
   turn: number;
   /** Gespielte Runden und wie viele es insgesamt sind; die Teams wechseln sich ab */
   round: number;
@@ -82,8 +85,9 @@ export interface View extends Pick<State, 'order' | 'team' | 'phase' | 'turn' | 
   word: Triple | null;
   hint: Triple | null;
   guessers: string[];
-  /** Teams, in denen ein Mensch laut geraten haben kann. Nur für sie gibt es „Erraten“. */
+  /** Teams, für die es „Fertig“ gibt: das eigene, auf Sternfeldern auch das andere, wenn dort ein Mensch rät */
   aloud: Team[];
+  mayContinue: boolean;
 }
 
 const words = (state: State) => DECKS[state.mode][state.word]!;
@@ -94,7 +98,11 @@ function guessersOf(state: State): string[] {
   const mates = members(state, state.team[state.actor]!).filter((id) => id !== state.actor);
   return mates.length ? mates : state.order.filter((id) => id !== state.actor);
 }
-const aloud = (state: State): Team[] => [...new Set(guessersOf(state).filter((id) => !state.bots.includes(id)).map((id) => (state.open ? state.team[id]! : state.team[state.actor]!)))].sort();
+function aloud(state: State): Team[] {
+  const own = state.team[state.actor]!;
+  if (!state.open) return [own];
+  return ([0, 1] as const).filter((team) => guessersOf(state).some((id) => state.team[id] === team && (team === own || !state.bots.includes(id))));
+}
 
 function startRound(state: State, ctx: GameContext) {
   if (state.pos.some((p) => p >= GOAL) || state.round >= MAX_ROUNDS || state.order.length < 2) {
@@ -126,10 +134,12 @@ function pick(state: State, steps: Steps, ctx: GameContext) {
   state.word = pool[Math.floor(ctx.random() * pool.length)]!;
   state.used[mode].push(state.word);
   state.turn++;
-  Object.assign(state, { phase: 'play', steps: range === DOODLED ? 3 : steps, until: ctx.now + PLAY_MS, hints: 0, wordAt: ctx.now, lots: Array.from({ length: HINTS }, () => ctx.random()) } satisfies Partial<State>);
+  Object.assign(state, { phase: 'ready', steps: range === DOODLED ? 3 : steps, until: ctx.now + READY_MS, hints: 0, lots: Array.from({ length: HINTS }, () => ctx.random()) } satisfies Partial<State>);
 }
 
-/** team null = Zeit abgelaufen */
+const go = (state: State, now: number) => void Object.assign(state, { phase: 'play', until: now + PLAY_MS, wordAt: now } satisfies Partial<State>);
+
+/** team null = nicht erraten */
 function finish(state: State, team: Team | null, now: number) {
   const steps = team === null ? 0 : Math.min(state.steps, GOAL - state.pos[team]);
   if (team !== null) state.pos[team] += steps;
@@ -137,6 +147,9 @@ function finish(state: State, team: Team | null, now: number) {
   state.phase = 'recap';
   state.until = now + RECAP_MS;
 }
+
+/** Nach der Auflösung geht es weiter, wenn die Person tippt, die dran war. Nach einem Bot darf es jeder Mensch. */
+const mayContinue = (state: State, id: string) => state.order.includes(id) && (id === state.actor || state.bots.includes(state.actor) || !state.order.includes(state.actor));
 
 const clean = (text: string) => text.replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
 /** Auch „die Sonne“ gilt für „Sonne“. */
@@ -171,13 +184,13 @@ export const redZeigMal: GameDefinition<State, Move, View> = {
       'Zwei Teams ziehen abwechselnd mit ihrer Figur übers Spielbrett. Wer mit wem spielt, teilt der Gastgeber in der Lobby ein.',
       'Das Feld, auf dem eure Figur steht, bestimmt die Aufgabe: Reden, Zeigen oder Malen.',
       'Wer dran ist, wählt, wie schwer der Begriff sein soll: Leichte bringen 3 Schritte, mittlere 4, schwere 5.',
-      `Dann läuft die Zeit: ${PLAY_MS / 1000} Sekunden für einen Begriff. Errät ihn das Team, zieht die Figur weiter, sonst bleibt sie stehen.`,
+      `Schau dir den Begriff in Ruhe an und tippe auf „Los geht’s“. Dann läuft die Zeit: ${PLAY_MS / 1000} Sekunden für einen Begriff. Errät ihn das Team, zieht die Figur weiter, sonst bleibt sie stehen.`,
       'Reden: Erklär den Begriff laut oder schreib die Erklärung. Der Begriff selbst und Teile davon sind tabu.',
       'Zeigen: Spiel den Begriff ohne Worte vor. Sitzt ihr nicht zusammen, nimm Emojis.',
       'Malen: Zeichne den Begriff, ohne Buchstaben und Zahlen.',
       'Auf Feldern mit Stern raten beide Teams. Die Schritte bekommt, wer den Begriff zuerst errät.',
-      'Das Team tippt seine Vermutungen ein. Ruft es jemand laut, tippt die Person, die dran ist, auf „Erraten“.',
-      'Bots erklären nichts mit Worten, sie zeigen es dann mit Emojis.',
+      'Das Team tippt seine Vermutungen ein. Ruft es jemand laut, tippt die Person, die dran ist, auf „Fertig“.',
+      'Bots erklären nichts mit Worten, sie zeigen es dann mit Emojis. Gesprochenes verstehen sie nicht: Tippe auf „Fertig“, wenn du gut erklärt hast.',
       'Es gewinnt das Team, das zuerst im Ziel ist.',
     ],
     minPlayers: 4,
@@ -215,10 +228,20 @@ export const redZeigMal: GameDefinition<State, Move, View> = {
       return { ok: true, state };
     }
 
+    if (move.type === 'next') {
+      if (state.phase !== 'recap') return { ok: true, state };
+      if (!mayContinue(state, playerId)) return { ok: false, error: 'Gerade ist jemand anderes dran.' };
+      startRound(state, ctx);
+      return { ok: true, state };
+    }
     if (playerId !== state.actor) return { ok: false, error: 'Gerade ist jemand anderes dran.' };
     if (move.type === 'pick') {
       if (state.phase !== 'pick') return { ok: true, state };
       pick(state, move.steps, ctx);
+      return { ok: true, state };
+    }
+    if (move.type === 'go') {
+      if (state.phase === 'ready') go(state, ctx.now);
       return { ok: true, state };
     }
     if (state.phase !== 'play') return { ok: true, state };
@@ -230,6 +253,9 @@ export const redZeigMal: GameDefinition<State, Move, View> = {
         finish(state, team, ctx.now);
         break;
       }
+      case 'fail':
+        finish(state, null, ctx.now);
+        break;
       case 'say': {
         const text = clean(move.text);
         if (state.mode !== 'talk' || !text) return { ok: true, state };
@@ -267,10 +293,11 @@ export const redZeigMal: GameDefinition<State, Move, View> = {
     if (!pos) throw new TypeError('Spielstand aus einer älteren Version');
     return {
       order, team, phase, turn, round, actor, pos, mode, open, steps, clues, strokes, until, guesses, last,
-      word: playing && knows ? words(state) : null,
+      word: (playing || phase === 'ready') && knows ? words(state) : null,
       hint: playing ? (words(state).map((w) => mask(w, state.lots.slice(0, state.hints))) as Triple) : null,
       guessers,
       aloud: aloud(state),
+      mayContinue: phase === 'recap' && playerId !== null && mayContinue(state, playerId),
     };
   },
 
@@ -293,7 +320,8 @@ export const redZeigMal: GameDefinition<State, Move, View> = {
   onTimer(state, ctx) {
     if (state.phase === 'pick') {
       pick(state, 3, ctx);
-    } else if (state.phase === 'recap') startRound(state, ctx);
+    } else if (state.phase === 'ready') go(state, ctx.now);
+    else if (state.phase === 'recap') startRound(state, ctx);
     else if (state.phase === 'play') {
       if (ctx.now < state.until) state.hints++;
       else finish(state, null, ctx.now);
@@ -305,6 +333,7 @@ export const redZeigMal: GameDefinition<State, Move, View> = {
     const { turn, phase, mode } = view;
     if (playerId === view.actor) {
       if (phase === 'pick') return { type: 'pick', turn, steps: STEPS[level === 'leicht' ? 0 : Math.floor(random() * 3)]! };
+      if (phase === 'ready') return { type: 'go', turn };
       if (phase !== 'play' || !view.word) return null;
       if (mode === 'draw') {
         const next = doodle(view.word[0])?.[view.strokes.length];
